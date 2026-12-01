@@ -2053,13 +2053,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         return isLevel6() && !isLevel6Chopsticks();
     }
     function isLevel6RealToolTask() {
-        return isLevel6() && "peg" === state.level6Task;
+        return isLevel6() && ("peg" === state.level6Task || "xmastree" === state.level6Task);
     }
     function isLevel6DigiflexTask() {
         return isLevel6() && "cooking" === state.level6Task;
     }
     function level6ToolWords() {
-        return "peg" === state.level6Task ? {
+        return "xmastree" === state.level6Task ? {
+            noun: "",
+            open: "鬆開",
+            close: "捏住",
+            holding: "復康夾或者手指練習器"
+        } : "peg" === state.level6Task ? {
             noun: "衣夾",
             open: "鬆開",
             close: "揸實"
@@ -3329,7 +3334,16 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }, {
         zh: "啱晒位！",
         en: "Right on the spot!"
-    } ], XMAS_ORN_POOL = [ "bauble", "ginger", "bow", "bell_gold", "star_gold", "bell_blue" ], XMAS_GIFT_POOL = [ "gift_red", "gift_yellow", "gift_blue" ], XMAS_LIGHT_PALETTES = [ [ "#ff5050", "#ffd23c", "#50a0ff", "#ffffff" ], [ "#ff8ad0", "#7ef0c0", "#ffb23c", "#c9a0ff" ] ], XMAS_RINGS = [ {
+    } ];
+    function xmasPraiseOpts(who) {
+        return "santa" === who ? {
+            priority: "praise",
+            voice: "m"
+        } : {
+            priority: "praise"
+        };
+    }
+    const XMAS_ORN_POOL = [ "bauble", "ginger", "bow", "bell_gold", "star_gold", "bell_blue" ], XMAS_GIFT_POOL = [ "gift_red", "gift_yellow", "gift_blue" ], XMAS_LIGHT_PALETTES = [ [ "#ff5050", "#ffd23c", "#50a0ff", "#ffffff" ], [ "#ff8ad0", "#7ef0c0", "#ffb23c", "#c9a0ff" ] ], XMAS_RINGS = [ {
         fy: .76,
         hw: .4,
         bulbs: 8
@@ -3522,6 +3536,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             back: null,
             held: !1,
             lastMs: 0
+        },
+        l6: {
+            key: "",
+            px: 0,
+            py: 0,
+            carried: !1,
+            overSince: 0,
+            sqId: "",
+            sqAt: 0
         }
     }, xmasImgs = {};
     let xmasChipRects = [], xmasBannerRect = null;
@@ -3558,7 +3581,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
     }
     function xmasLevelHasTree(level) {
-        return "3" === level || "4" === level || "5" === level;
+        return "3" === level || "4" === level || "5" === level || "67" === level;
     }
     function xmasAvailableForLevel(level) {
         return xmasLevelHasTree(String(level)) && xmasSeasonOn();
@@ -3570,8 +3593,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function isXmasTreeTheme() {
         return isShoulderFlexionLevel() && "xmastree" === state.theme;
     }
+    function isXmas6Game() {
+        return "67" === state.level && "xmastree" === state.theme;
+    }
     function isXmas5Game() {
-        return "5" === state.level && "xmastree" === state.theme;
+        return ("5" === state.level || "67" === state.level) && "xmastree" === state.theme;
     }
     function isXmasAnyGame() {
         return isXmasTreeTheme() || isXmas5Game();
@@ -3707,16 +3733,28 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const want = xmas5WantedItem();
         if (!want || !item || item.xmasKey !== want.key) return !1;
         const L = xmas5Layout(), vr = item.visualR || item.r;
-        return !!xmas5InZone(L, want, item.x, item.y, vr) && (xmas5Settle(L, want, item.x, item.y), 
-        startXmasAction(!1, {
-            x: item.x,
-            y: item.y,
+        if (!xmas5InZone(L, want, item.x, item.y, vr)) return !1;
+        xmas5Settle(L, want, item.x, item.y);
+        const shown = xmas5ShownPoint(item);
+        return startXmasAction(!1, {
+            x: shown.x,
+            y: shown.y,
             size: 2 * vr
-        }), "fly" === xmasStory.anim.phase);
+        }), "fly" === xmasStory.anim.phase;
     }
     function xmas5OverTree(item) {
         const want = xmas5WantedItem();
         return !(!want || !item) && xmas5InZone(xmas5Layout(), want, item.x, item.y, item.visualR || item.r);
+    }
+    function xmas5ShownPoint(item) {
+        return isXmas6Game() && item.held ? publicLevel6HeldDisplayPoint(item.x, item.y, item.visualR || item.r) : {
+            x: item.x,
+            y: item.y
+        };
+    }
+    function xmas6BannerText(step, k, item) {
+        const nm = xmas5Name(step.action, k);
+        return item && item.held ? dealText("掛" + nm.zh, "Hang " + nm.en) : dealText("攞" + nm.zh, "Pick up " + nm.en);
     }
     function drawXmas5(ctx, cw, ch) {
         const sceneH = xmas5SceneH(cw, ch), css = cw / Math.max(1, gameCanvas.clientWidth || cw);
@@ -3730,7 +3768,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             });
             let item = xmas5LiveItem();
             if (!want || item || state.paused || (ensureFoodCount(), item = xmas5LiveItem()), 
-            want || (l5.back = null), item && !item.held) {
+            want || (l5.back = null), item && !item.held && item.xmasParked && isXmas6Game()) {
+                const vr = item.visualR || item.r, vx = vr * (want && "lights" === want.action ? 1.45 : 1.05);
+                item.x = Math.max(vx, Math.min(cw - vx, item.x)), item.y = Math.max(vr, Math.min(ch - vr, item.y)), 
+                item.baseX = item.x, item.baseY = item.y;
+            } else if (item && !item.held) {
                 const home = xmas5HomeSpot(cw, ch), dx = home.x - item.x, dy = home.y - item.y;
                 if (Math.hypot(dx, dy) < 1.5) item.x = home.x, item.y = home.y; else {
                     const e = 1 - Math.exp(-dt / 150);
@@ -3770,6 +3812,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             back: null,
             held: !1,
             lastMs: 0
+        }, xmasStory.l6 = {
+            key: "",
+            px: 0,
+            py: 0,
+            carried: !1,
+            overSince: 0,
+            sqId: "",
+            sqAt: 0
         }, xmasChipRects = [], xmasBannerRect = null, xmasStory.holdRect = null;
     }
     function beginXmasStory(roundsDone, totalReps, autoReps, peekCount, play) {
@@ -3780,7 +3830,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         xmasStory.palette = (round - 1) % XMAS_LIGHT_PALETTES.length, xmasStory.snowTree = round % 2 == 0, 
         xmasStory.ornList = xmasPick(XMAS_ORN_POOL, XMAS_STAGES[1].n, round), xmasStory.giftList = xmasPick(XMAS_GIFT_POOL, XMAS_STAGES[2].n, round), 
         xmasStory.steps = function(round) {
-            const steps = [], r = Math.max(1, round || 1), last = XMAS_STAGES.length - 1;
+            const steps = [], r = Math.max(1, round || 1), last = XMAS_STAGES.length - 1, l6 = isXmas6Game();
             return r > 1 && steps.push({
                 kind: "scene",
                 cut: "again",
@@ -3818,7 +3868,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     text: st.praise,
                     en: st.praiseEn,
                     say: st.praise
-                }), st.restAfter && steps.push({
+                }), l6 ? steps.push({
+                    kind: "scene",
+                    cut: "rest",
+                    stage: si,
+                    ms: 7600,
+                    text: "放鬆隻手，休息一陣",
+                    en: "Relax your hand and rest",
+                    say: "放鬆隻手，休息一陣。"
+                }) : st.restAfter && steps.push({
                     kind: "scene",
                     cut: "rest",
                     stage: si,
@@ -3835,7 +3893,20 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     en: "",
                     say: ""
                 }));
-            }), steps.push({
+            }), l6 ? steps.push({
+                kind: "scene",
+                cut: "done",
+                stage: last,
+                end: !0,
+                sayAtMs: 3400,
+                ms: 14600,
+                restAtMs: 7e3,
+                restText: "放鬆隻手，休息一陣",
+                restEn: "Relax your hand and rest",
+                text: XMAS_STAGES[last].praise,
+                en: XMAS_STAGES[last].praiseEn,
+                say: "聖誕樹佈置好喇，聖誕快樂！放鬆隻手，休息一陣。"
+            }) : steps.push({
                 kind: "scene",
                 cut: "done",
                 stage: last,
@@ -3940,9 +4011,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 view: view,
                 ms: 31400,
                 sayAtMs: 1400,
-                text: "休息一陣，放低隻手",
-                en: "Rest. Put your hand down",
-                say: "休息一陣，放低隻手。"
+                text: isXmas6Game() ? "休息一陣，放鬆隻手" : "休息一陣，放低隻手",
+                en: isXmas6Game() ? "Rest. Relax your hand" : "Rest. Put your hand down",
+                say: isXmas6Game() ? "休息一陣，放鬆隻手。" : "休息一陣，放低隻手。"
             }, {
                 kind: "scene",
                 cut: "bye",
@@ -4449,9 +4520,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 if (t >= 0 && !pk.spoken) {
                     pk.spoken = !0;
                     try {
-                        speakCantonese(pk.zh, {
-                            priority: "praise"
-                        });
+                        speakCantonese(pk.zh, xmasPraiseOpts(pk.who));
                     } catch (e) {}
                 }
                 t >= 1500 && (xmasStory.peek = null);
@@ -4464,10 +4533,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     xmasStory.spokenKey = key;
                     try {
                         "rep" === cur.kind ? stepSay(l5 ? function(step) {
-                            return "揸拳頭，攞起" + xmas5Name(step.action, step.loop ? 0 : step.k).zh + "。";
-                        }(cur) : cur.say) : (stepRepeatClear(), cur.say && speakCantonese(cur.say, "praise" === cur.cut ? {
-                            priority: "praise"
-                        } : void 0));
+                            return "攞" + xmas5Name(step.action, step.loop ? 0 : step.k).zh + "。";
+                        }(cur) : cur.say) : (stepRepeatClear(), cur.say && speakCantonese(cur.say, "praise" === cur.cut ? xmasPraiseOpts(XMAS_STAGES[cur.stage] && XMAS_STAGES[cur.stage].who) : void 0));
                     } catch (e) {}
                 }
             }
@@ -4477,9 +4544,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 !(xmasStory.waitMs < 15e3) && xmasWaitingForLift() && (isXmas5Game() ? function() {
                     const want = xmas5WantedItem();
                     if (!want) return !1;
-                    const L = xmas5Layout(), f = xmas5LiveItem(), home = xmas5HomeSpot(L.cw, L.ch), from = f ? {
-                        x: f.x,
-                        y: f.y,
+                    const L = xmas5Layout(), f = xmas5LiveItem(), home = xmas5HomeSpot(L.cw, L.ch), shown = f ? xmas5ShownPoint(f) : home, from = f ? {
+                        x: shown.x,
+                        y: shown.y,
                         size: 2 * (f.visualR || f.r)
                     } : {
                         x: home.x,
@@ -4922,39 +4989,45 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if (finale) {
             const txt = "photo" === finale.kind ? dealText("聖誕快樂！", "Merry Christmas!") : dealText("時間到喇，聖誕樹開燈！", "Time is up. Lights on!");
             bannerBottom = drawLaundryBanner(ctx, cw, g, txt, 0, X.banner);
-        } else "scene" !== step.kind || "praise" !== step.cut && "done" !== step.cut ? "scene" === step.kind && "bye" === step.cut || (bannerBottom = drawLaundryBanner(ctx, cw, g, l5Rep ? function(step, k, fly) {
+        } else if ("scene" !== step.kind || "praise" !== step.cut && "done" !== step.cut) "scene" === step.kind && "bye" === step.cut || (bannerBottom = drawLaundryBanner(ctx, cw, g, l5Rep ? function(step, k, fly) {
             if (fly) return "gift" === step.action ? dealText("放好喇！", "Well done!") : dealText("掛好喇！", "Well done!");
             const item = xmas5LiveItem();
-            if (item && item.held) return xmas5OverTree(item) ? dealText("打開隻手", "Open your hand") : "small" === step.action ? dealText("擺上細聖誕樹", "Put it on the small tree") : dealText("擺上聖誕樹", "Put it on the tree");
-            const nm = xmas5Name(step.action, k);
-            return dealText("揸拳頭，攞起" + nm.zh, "Make a fist to pick up " + nm.en);
-        }(step, k, fly) : dealText(step.text, step.en), 0, region)) : bubble = function(ctx, cw, X, at, text, maxWidth) {
-            if (!at || !text) return null;
-            const fam = 'px "PingFang TC","Noto Sans TC",sans-serif';
-            let font = X.bubbleFont, lines = [ text ];
-            ctx.save();
-            const wide = () => (ctx.font = "800 " + font + fam, Math.max(...lines.map(t => ctx.measureText(t).width))), maxW = Math.max(120, maxWidth || X.bubbleMaxW);
-            if (wide() + 1.3 * font > maxW) {
-                const cut = text.indexOf("，") > 0 ? text.indexOf("，") + 1 : text.indexOf(", ") > 0 ? text.indexOf(", ") + 1 : text.indexOf(". ") > 0 ? text.indexOf(". ") + 1 : 0;
-                cut > 0 && cut < text.length - 1 && (lines = [ text.slice(0, cut).trim(), text.slice(cut).trim() ]);
+            if (isXmas6Game()) return xmas6BannerText(step, k, item);
+            if (item && item.held && xmas5OverTree(item)) {
+                const nm = xmas5Name(step.action, k);
+                return dealText("打開隻手，掛" + nm.zh, "Open your hand to hang " + nm.en);
             }
-            wide() + 1.3 * font > maxW && (font = Math.max(16, Math.floor(font * (maxW - 1.3 * font) / wide())));
-            const bw = Math.min(maxW, wide() + 1.5 * font), bh = font * (.75 + 1.15 * lines.length), pad = 8 * X.g.cssScale, lo = pad, bx = Math.max(lo, Math.min(cw - pad - bw, at.x - bw / 2)), by = at.top - bh - .55 * font;
-            rrPath(ctx, bx, by, bw, bh, Math.min(22, .3 * bh)), ctx.fillStyle = "rgba(255,255,255,0.96)", 
-            ctx.fill(), ctx.lineWidth = 4, ctx.strokeStyle = "#1A6B5A", ctx.stroke();
-            const tx = Math.max(bx + font, Math.min(bx + bw - font, at.x));
-            return ctx.beginPath(), ctx.moveTo(tx - .4 * font, by + bh - 2), ctx.lineTo(tx, by + bh + .5 * font), 
-            ctx.lineTo(tx + .4 * font, by + bh - 2), ctx.closePath(), ctx.fillStyle = "rgba(255,255,255,0.96)", 
-            ctx.fill(), ctx.stroke(), ctx.fillRect(tx - .4 * font + 2, by + bh - 5, .8 * font - 4, 6), 
-            ctx.fillStyle = "#17463d", ctx.textAlign = "center", ctx.textBaseline = "middle", 
-            ctx.font = "800 " + font + fam, lines.forEach((t, i) => ctx.fillText(t, bx + bw / 2, by + font * (.95 + 1.15 * i), bw - .5 * font)), 
-            ctx.restore(), {
-                left: bx,
-                top: by,
-                right: bx + bw,
-                bottom: by + bh
-            };
-        }(ctx, cw, X, speakerAt, dealText(step.text, step.en), walker ? Math.max(X.bubbleMaxW, .5 * cw) : null);
+            return xmas6BannerText(step, k, item);
+        }(step, k, fly) : dealText(step.text, step.en), 0, region)); else {
+            const restNow = step.restAtMs && nowMs() - xmasStory.stepStartedMs >= step.restAtMs;
+            bubble = function(ctx, cw, X, at, text, maxWidth) {
+                if (!at || !text) return null;
+                const fam = 'px "PingFang TC","Noto Sans TC",sans-serif';
+                let font = X.bubbleFont, lines = [ text ];
+                ctx.save();
+                const wide = () => (ctx.font = "800 " + font + fam, Math.max(...lines.map(t => ctx.measureText(t).width))), maxW = Math.max(120, maxWidth || X.bubbleMaxW);
+                if (wide() + 1.3 * font > maxW) {
+                    const cut = text.indexOf("，") > 0 ? text.indexOf("，") + 1 : text.indexOf(", ") > 0 ? text.indexOf(", ") + 1 : text.indexOf(". ") > 0 ? text.indexOf(". ") + 1 : 0;
+                    cut > 0 && cut < text.length - 1 && (lines = [ text.slice(0, cut).trim(), text.slice(cut).trim() ]);
+                }
+                wide() + 1.3 * font > maxW && (font = Math.max(16, Math.floor(font * (maxW - 1.3 * font) / wide())));
+                const bw = Math.min(maxW, wide() + 1.5 * font), bh = font * (.75 + 1.15 * lines.length), pad = 8 * X.g.cssScale, lo = pad, bx = Math.max(lo, Math.min(cw - pad - bw, at.x - bw / 2)), by = at.top - bh - .55 * font;
+                rrPath(ctx, bx, by, bw, bh, Math.min(22, .3 * bh)), ctx.fillStyle = "rgba(255,255,255,0.96)", 
+                ctx.fill(), ctx.lineWidth = 4, ctx.strokeStyle = "#1A6B5A", ctx.stroke();
+                const tx = Math.max(bx + font, Math.min(bx + bw - font, at.x));
+                return ctx.beginPath(), ctx.moveTo(tx - .4 * font, by + bh - 2), ctx.lineTo(tx, by + bh + .5 * font), 
+                ctx.lineTo(tx + .4 * font, by + bh - 2), ctx.closePath(), ctx.fillStyle = "rgba(255,255,255,0.96)", 
+                ctx.fill(), ctx.stroke(), ctx.fillRect(tx - .4 * font + 2, by + bh - 5, .8 * font - 4, 6), 
+                ctx.fillStyle = "#17463d", ctx.textAlign = "center", ctx.textBaseline = "middle", 
+                ctx.font = "800 " + font + fam, lines.forEach((t, i) => ctx.fillText(t, bx + bw / 2, by + font * (.95 + 1.15 * i), bw - .5 * font)), 
+                ctx.restore(), {
+                    left: bx,
+                    top: by,
+                    right: bx + bw,
+                    bottom: by + bh
+                };
+            }(ctx, cw, X, speakerAt, restNow ? dealText(step.restText, step.restEn) : dealText(step.text, step.en), walker ? Math.max(X.bubbleMaxW, .5 * cw) : null);
+        }
         if (xmasChipRects = [], xmasBannerRect = bannerBottom ? {
             left: region ? region.x0 : 0,
             right: region ? region.x1 : cw,
@@ -7790,6 +7863,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             labelEn: "Cook Egg Fried Rice",
             hint: "患手揸住握力器（Digi-Flex），成隻手揸一下再放鬆計一次；每一步揸夠次數就煮到",
             actionCue: "揸一下握力器 → 放鬆 ＝ 1 次"
+        },
+        xmastree: {
+            id: "xmastree",
+            theme: "xmastree",
+            gameType: "pinch",
+            label: "佈置聖誕樹",
+            labelEn: "Decorate the Christmas Tree",
+            hint: "患手揸住復康夾或者手指練習器。捏住攞起飾物，一直捏住擺上聖誕樹，等一等就會自動掛好（鬆開亦可掛好）；每個階段之後放鬆隻手休息",
+            actionCue: "捏住攞起飾物 → 一直捏住擺上聖誕樹 → 等一等自動掛好"
         }
     };
     function level6TaskProfile() {
@@ -8004,13 +8086,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             picker && (picker.hidden = !0);
         }(), function(level = state.level) {
             return function(level = state.level) {
-                return "2" === level ? [ "bilateral" ] : "67" === level ? [ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ] : "3" === level || "4" === level ? xmasSeasonThemes([ "bowlinglane", "basketball", "supermarket", "tsuenwan", "dimsum", "laundry", "cards", "mahjong" ], level) : "4" === level ? [ "dimsum", "wipewindow", "bowling", "mahjongwash", "buspay" ] : xmasSeasonThemes(THEME_ORDER.filter(id => themeAvailableForLevel(id, level)), level);
+                return "2" === level ? [ "bilateral" ] : "67" === level ? xmasSeasonThemes([ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ], level) : "3" === level || "4" === level ? xmasSeasonThemes([ "bowlinglane", "basketball", "supermarket", "tsuenwan", "dimsum", "laundry", "cards", "mahjong" ], level) : "4" === level ? [ "dimsum", "wipewindow", "bowling", "mahjongwash", "buspay" ] : xmasSeasonThemes(THEME_ORDER.filter(id => themeAvailableForLevel(id, level)), level);
             }(level);
         }().forEach(id => {
             const th = THEMES[id], btn = document.createElement("button");
             btn.className = "activity-card", btn.dataset.theme = id, btn.innerHTML = '<div class="ac-copy"><h3></h3><p class="ac-goal"></p></div><div class="ac-visual"><img loading="eager" decoding="async"></div>', 
             btn.querySelector("h3").textContent = themeShownTitle(th);
-            const yumChaCardOff = "dimsum" === th.id && "teahouse" !== state.dimsumSceneMode, goalText = isShoulderFlexionLevel() && th.shoulderGoal || th.goal, cardGoal = yumChaCardOff ? th.goal : goalText;
+            const yumChaCardOff = "dimsum" === th.id && "teahouse" !== state.dimsumSceneMode, goalText = isShoulderFlexionLevel() && th.shoulderGoal || th.goal, cardGoal = yumChaCardOff ? th.goal : "67" === state.level && th.level6Goal || goalText;
             btn.querySelector(".ac-goal").textContent = cardGoal;
             const img = btn.querySelector(".ac-visual img"), shoulderCover = isShoulderFlexionLevel() && !yumChaCardOff && th.shoulderThumbnail;
             img.src = shoulderCover ? th.shoulderThumbnail : th.thumbnail, img.alt = shoulderCover && th.shoulderThumbnailAlt || th.thumbnailAlt, 
@@ -8164,6 +8246,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         try {
             const c = getAudioCtx();
             "suspended" === c.state && await c.resume();
+        } catch (e) {}
+        try {
+            praiseVoicePreload();
         } catch (e) {}
         let trackingModelReady = !1;
         if (isGrossTabletop() && !isLevel6ToolGestureTask()) trackingModelReady = Boolean(await ensurePoseLandmarker().catch(() => null)); else {
@@ -8701,9 +8786,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
         if ("67" === state.level) {
             const task = state.level6Task;
-            return "cooking" === task ? [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ] : "chopsticks" === task ? "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ] : "peg" === task ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", "等一等，就放低" ];
+            return "cooking" === task ? [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ] : "chopsticks" === task ? "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ] : "peg" === task ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", "等一等，就放低" ];
         }
-        return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞起飾物", "擺上聖誕樹", "打開隻手，掛好" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
+        return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
     }
     function updateRulesForActivity() {
         const th = getTheme(), shoulderModeCue = shoulderExerciseModeAvailable() ? shoulderExerciseProfile().cue + " · " : "", actionCue = "2" === state.level ? "患臂桌面承托 → 由中線向患側外滑 → 返回中線" : "3" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 30°／40°／50°／60° 目標 → 返回 0°" : "4" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 60° 或以上目標 → 返回 0°" : "67" === state.level ? activeLevel67ToolProfile().actionCue : "張手 → 輕握 → 放手";
@@ -9361,6 +9446,68 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const moved = cur.n !== ref.n || Math.abs(cur.p - ref.p) > .1 || (cur.x >= 0 && ref.x >= 0 ? Math.hypot(cur.x - ref.x, cur.y - ref.y) > .06 : cur.x >= 0 != ref.x >= 0);
         return moved && (stepRepeatRef = cur), moved;
     }
+    const PRAISE_VOICE_LINES = [ "做得好！", "手勢好準！", "好穩陣！", "夠晒力！", "師傅級喎！", "好嘢！", "好靚呀！", "繼續加油！", "啱晒位！", "嘩，越嚟越靚喎！", "好有聖誕氣氛呀！", "好多禮物呀，多謝你！", "聖誕快樂！" ], PRAISE_VOICE_KINDS = [ "m", "f" ], PRAISE_VOICE_SKIP = {
+        m: [ "夠晒力！", "師傅級喎！" ]
+    }, PRAISE_VOICE_GAIN = 1, PRAISE_VOICE_TAIL_MS = 150, PRAISE_VOICE_LOAD_TRIES = 2, PRAISE_SYNTH_PITCH = 1.25, PRAISE_SYNTH_RATE_ZH = .95, PRAISE_SYNTH_RATE_EN = 1;
+    let praiseVoice = {
+        buffers: {},
+        loading: !1,
+        tries: 0,
+        turn: 0,
+        playing: null
+    };
+    function praiseVoiceKey(text) {
+        const i = PRAISE_VOICE_LINES.indexOf(String(null == text ? "" : text));
+        return i < 0 ? "" : (i < 10 ? "0" : "") + i;
+    }
+    function praiseVoiceHas(kind, key) {
+        const skip = PRAISE_VOICE_SKIP[kind];
+        return !(skip && skip.some(t => praiseVoiceKey(t) === key));
+    }
+    function praiseVoicePreload() {
+        if (praiseVoice.loading || praiseVoice.tries >= PRAISE_VOICE_LOAD_TRIES) return;
+        const todo = [];
+        if (PRAISE_VOICE_KINDS.forEach(kind => PRAISE_VOICE_LINES.forEach((_t, i) => {
+            const key = (i < 10 ? "0" : "") + i;
+            praiseVoiceHas(kind, key) && !praiseVoice.buffers[kind + "_" + key] && todo.push([ kind, key ]);
+        })), !todo.length) return;
+        let actx;
+        try {
+            actx = getAudioCtx();
+        } catch (e) {
+            return;
+        }
+        praiseVoice.loading = !0, praiseVoice.tries++;
+        let left = todo.length, ok = 0;
+        const one = () => {
+            --left <= 0 && (praiseVoice.loading = !1, ok && (praiseVoice.tries = 0));
+        };
+        todo.forEach(([kind, key]) => {
+            try {
+                fetch(function(kind, key) {
+                    return "audio/praise/" + kind + "_" + key + ".mp3";
+                }(kind, key)).then(r => {
+                    if (!r.ok) throw new Error("audio fetch failed");
+                    return r.arrayBuffer();
+                }).then(b => actx.decodeAudioData(b)).then(buf => {
+                    praiseVoice.buffers[kind + "_" + key] = buf, ok++, one();
+                }).catch(() => {
+                    one();
+                });
+            } catch (e) {
+                one();
+            }
+        });
+    }
+    function praiseVoiceStop() {
+        const p = praiseVoice.playing;
+        if (p) {
+            praiseVoice.playing = null;
+            try {
+                p.src.onended = null, p.src.stop();
+            } catch (e) {}
+        }
+    }
     function speechFlushWaiting() {
         const w = speechWaiting;
         w && (performance.now() > w.expires ? speechWaiting = null : speechRankOf(w.opts) < speechBusyRank() || (speechWaiting = null, 
@@ -9379,7 +9526,54 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         try {
             window.speechSynthesis.cancel();
         } catch (e) {}
-        const english = !(!window.YCHLanguage || !window.YCHLanguage.isEnglish()), numbered = !english && function(text) {
+        praiseVoiceStop();
+        const english = !(!window.YCHLanguage || !window.YCHLanguage.isEnglish()), praise = !(!opts || "praise" !== opts.priority);
+        if (praise && !english && function(text, opts, rank) {
+            const key = praiseVoiceKey(text);
+            if (!key) return !1;
+            let actx;
+            try {
+                actx = getAudioCtx();
+            } catch (e) {
+                return !1;
+            }
+            if (!actx || "running" !== actx.state) return praiseVoicePreload(), !1;
+            const want = opts && opts.voice;
+            let kind = function(want) {
+                return "m" === want || "f" === want ? want : PRAISE_VOICE_KINDS[praiseVoice.turn % PRAISE_VOICE_KINDS.length];
+            }(want);
+            praiseVoiceHas(kind, key) || (kind = "m" === kind ? "f" : "m");
+            const other = "m" === kind ? "f" : "m";
+            let used = kind, buf = praiseVoice.buffers[kind + "_" + key];
+            if (!buf && praiseVoiceHas(other, key) && (used = other, buf = praiseVoice.buffers[other + "_" + key]), 
+            !buf) return praiseVoicePreload(), !1;
+            try {
+                const src = actx.createBufferSource();
+                src.buffer = buf;
+                const g = actx.createGain();
+                g.gain.value = PRAISE_VOICE_GAIN, src.connect(g), g.connect(actx.destination);
+                const token = speechNow.token + 1;
+                speechNow = {
+                    rank: rank,
+                    token: token,
+                    until: performance.now() + 1e3 * buf.duration + PRAISE_VOICE_TAIL_MS
+                };
+                const item = {
+                    src: src,
+                    token: token,
+                    kind: used,
+                    key: key
+                };
+                return src.onended = () => {
+                    praiseVoice.playing === item && (praiseVoice.playing = null), speechNow.token === token && (speechNow.rank = 0, 
+                    speechWaiting && setTimeout(speechFlushWaiting, SPEECH_WAIT_GAP_MS)), opts && opts.onend && opts.onend();
+                }, src.start(), praiseVoice.playing = item, "m" !== want && "f" !== want && (praiseVoice.turn = PRAISE_VOICE_KINDS.indexOf(used) + 1), 
+                !0;
+            } catch (e) {
+                return !1;
+            }
+        }(text, opts, rank)) return null;
+        const numbered = !english && function(text) {
             return /\d/.test(String(text || ""));
         }(text), spokenText = english ? window.YCHLanguage.translateToEnglish(text) : function(text) {
             return String(null == text ? "" : text).replace(/([^\d\s]?)(\s*)(\d+)(\s*)(?=(.?))/g, (m, before, sp1, digits, sp2, after) => {
@@ -9394,8 +9588,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             });
         }(window.YCHLanguage?.text(text) || text), u = new SpeechSynthesisUtterance(spokenText), voices = window.speechSynthesis.getVoices(), englishVoice = english ? voices.find(v => /^en-HK$/i.test(v.lang)) || voices.find(v => /^en-(GB|US|AU)$/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang)) : null, yueVoice = voices.find(v => /yue|zh-HK|zh_HK/i.test(v.lang)) || voices.find(v => /Cantonese|廣東|粵/i.test(v.name)) || voices.find(v => /zh-TW|zh_TW/i.test(v.lang)) || voices.find(v => /zh/i.test(v.lang)), selectedVoice = english ? englishVoice : yueVoice;
         selectedVoice && (u.voice = selectedVoice), u.lang = selectedVoice ? selectedVoice.lang : english ? "en-US" : "zh-HK", 
-        u.rate = opts && opts.rate || (english ? SPEECH_RATE_EN : numbered ? SPEECH_RATE_ZH_NUMBER : SPEECH_RATE_ZH), 
-        u.pitch = opts && opts.pitch || 1, u.volume = 1;
+        u.rate = opts && opts.rate || (praise ? english ? PRAISE_SYNTH_RATE_EN : PRAISE_SYNTH_RATE_ZH : english ? SPEECH_RATE_EN : numbered ? SPEECH_RATE_ZH_NUMBER : SPEECH_RATE_ZH), 
+        u.pitch = opts && opts.pitch || (praise ? PRAISE_SYNTH_PITCH : 1), u.volume = 1;
         const token = speechNow.token + 1;
         speechNow = {
             rank: rank,
@@ -9417,7 +9611,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         try {
             window.speechSynthesis.cancel();
         } catch (e) {}
-        text && (feedbackSpeechTimer = setTimeout(() => {
+        praiseVoiceStop(), text && (feedbackSpeechTimer = setTimeout(() => {
             feedbackSpeechTimer = 0, speakCantonese(text, opts);
         }, null == delay ? 950 : delay));
     }
@@ -9559,9 +9753,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         try {
             window.speechSynthesis.cancel();
         } catch (e) {}
-        movementRecordingApi.clear(), stopCamera(), heldItem = null, releaseDwellStart = 0, 
-        releaseDwellPlate = null, releaseDwellPauseAt = 0, releaseDwellLastOpenAt = 0, isGrasping = !1, 
-        handOpenPrep = !1, resetToolPinchAdapt(), qaHand = null, promptRulesEnabled = !0, 
+        praiseVoiceStop(), movementRecordingApi.clear(), stopCamera(), heldItem = null, 
+        releaseDwellStart = 0, releaseDwellPlate = null, releaseDwellPauseAt = 0, releaseDwellLastOpenAt = 0, 
+        isGrasping = !1, handOpenPrep = !1, resetToolPinchAdapt(), qaHand = null, promptRulesEnabled = !0, 
         setPromptSlot("rules"), document.querySelector(".game-stage")?.classList.remove("patient-simple-hud"), 
         document.querySelector(".game-stage")?.classList.remove("patient-shoulder-hud"), 
         document.querySelector(".game-stage")?.classList.remove("public-clean-hud"), document.querySelector(".game-stage")?.classList.remove("patient-card-instruction"), 
@@ -9603,8 +9797,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         try {
             window.speechSynthesis.cancel();
         } catch (e) {}
-        movementRecordingApi.clear(), stopCamera(), promptRulesEnabled = !0, setPromptSlot("rules"), 
-        document.querySelector(".game-stage")?.classList.remove("patient-simple-hud"), document.querySelector(".game-stage")?.classList.remove("patient-shoulder-hud"), 
+        praiseVoiceStop(), movementRecordingApi.clear(), stopCamera(), promptRulesEnabled = !0, 
+        setPromptSlot("rules"), document.querySelector(".game-stage")?.classList.remove("patient-simple-hud"), 
+        document.querySelector(".game-stage")?.classList.remove("patient-shoulder-hud"), 
         document.querySelector(".game-stage")?.classList.remove("public-clean-hud"), document.querySelector(".game-stage")?.classList.remove("patient-card-instruction"), 
         document.querySelector(".game-stage")?.classList.remove("patient-level5-instruction"), 
         document.getElementById("btnPause").classList.remove("pause-active"), document.getElementById("btnPause").textContent = "Ⅱ 暫停", 
@@ -10587,8 +10782,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const hint = document.getElementById("calibHint"), openCheck = document.getElementById("calibOpenCheck"), closeCheck = document.getElementById("calibCloseCheck");
         if (isShoulderFlexionLevel()) hint.textContent = "已選患側肩、手肘及軀幹入鏡；患臂自然垂低。"; else if (isLevel6RealToolTask()) {
             const w = level6ToolWords();
-            hint.textContent = "患手揸住" + w.noun + "入鏡。慢慢" + w.open + "、" + w.close + "幾次。", openCheck.textContent = "○ " + w.open + w.noun, 
-            closeCheck.textContent = "○ " + w.close + w.noun;
+            hint.textContent = "患手揸住" + (w.holding || w.noun) + "入鏡。慢慢" + w.open + "、" + w.close + "幾次。", 
+            openCheck.textContent = "○ " + w.open + w.noun, closeCheck.textContent = "○ " + w.close + w.noun;
         } else isLevel6DigiflexTask() ? (hint.textContent = "患手揸住握力器，成隻手入鏡。「偵測」打咗剔就可以按「開始遊戲」。想更貼合自己手力，可以先放鬆、揸實幾次（可選）。", 
         openCheck.textContent = "○ 放鬆揸住握力器（可選）", closeCheck.textContent = "○ 揸實握力器（可選）") : isChopsticksMode() ? hint.textContent = "患手揸住筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。" : isLevel6() || isLevel67BareMode() ? (hint.textContent = "拇指、食指、中指入鏡。先張開，再輕捏。", 
         openCheck.textContent = "○ 張開三指", closeCheck.textContent = "○ 三指輕捏") : isPegMode() ? (hint.textContent = "手掌及指尖入鏡。先放鬆，再輕輕合手指。", 
@@ -11108,6 +11303,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             id: "xmastree",
             title: "佈置聖誕樹",
             goal: "揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好",
+            level6Goal: "捏住攞起飾物，擺上聖誕樹，等一等就掛好",
             shoulderGoal: "每舉一下掛一件：圍燈飾、掛飾物、放禮物，最後放大星星上樹頂",
             itemWord: "飾物",
             difficulty: "肩前屈抬臂",
@@ -12287,7 +12483,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         setupTargets());
     }
     function themeAvailableForLevel(themeId, level = state.level) {
-        return "2" === level ? "bilateral" === themeId : "67" === level ? [ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ].includes(themeId) : ![ "wipewindow", "bowling", "mahjongwash", "buspay", "bilateral" ].includes(themeId) && ("fridge" === themeId ? "5" === level : "bowlinglane" === themeId || "basketball" === themeId || "supermarket" === themeId ? "3" === level || "4" === level : "xmastree" === themeId ? xmasAvailableForLevel(level) : "cooking" !== themeId);
+        return "2" === level ? "bilateral" === themeId : "67" === level && "xmastree" === themeId ? xmasAvailableForLevel(level) : "67" === level ? [ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ].includes(themeId) : ![ "wipewindow", "bowling", "mahjongwash", "buspay", "bilateral" ].includes(themeId) && ("fridge" === themeId ? "5" === level : "bowlinglane" === themeId || "basketball" === themeId || "supermarket" === themeId ? "3" === level || "4" === level : "xmastree" === themeId ? xmasAvailableForLevel(level) : "cooking" !== themeId);
     }
     function getTheme() {
         return "2" === state.level && "bilateral" !== state.theme && (state.theme = "bilateral"), 
@@ -12965,7 +13161,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 return Math.max(24, Math.min(r, .5 * (ch - xmas5SceneH(cw, ch)) - 8));
             }(cw, ch, r), f.xmasKey = def.xmasKey || "";
             const back = xmasStory.l5.back;
-            return back && (f.x = back.x, f.y = back.y, xmasStory.l5.back = null), f;
+            if (back && (f.x = back.x, f.y = back.y, xmasStory.l5.back = null, isXmas6Game())) {
+                const shown = publicLevel6HeldDisplayPoint(back.x, back.y, f.visualR);
+                f.x = shown.x, f.y = shown.y, f.xmasParked = !0;
+            }
+            return f;
         }
         if (isFridgeGame() && "distractor" !== def.targetType) {
             const spot = function(cw, ch, r) {
@@ -15220,7 +15420,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v149  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v150  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -15818,7 +16018,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function publicPatientVoiceSay(phase, itemId, silent = !1) {
         const phrase = function(phase) {
-            return "contact" === phase ? "5" === state.level ? "揸拳頭" : isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD : "reopen" === phase ? level6AutoPlaceEnabled() ? "打開隻手" : "" : "raise" === phase ? "舉高隻手" : "target" === phase ? "5" === state.level ? "打開隻手" : isLevel6Chopsticks() ? "鬆開筷子" : isLevel6() && "peg" === state.level6Task ? laundryAutoHangEnabled() || isLaundryPegStoryGame() ? "等一等" : "放手" : level6AutoPlaceEnabled() ? "等一等" : "打開隻手" : "";
+            return "contact" === phase && isXmas6Game() ? "" : "contact" === phase ? "5" === state.level ? "揸拳頭" : isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD : "reopen" === phase ? level6AutoPlaceEnabled() ? "打開隻手" : "" : "raise" === phase ? isXmas5Game() ? function() {
+                const s = xmasCurrentStep();
+                return s && "rep" === s.kind ? "掛" + xmas5Name(s.action, s.loop ? 0 : s.k).zh : "";
+            }() : "舉高隻手" : "target" === phase ? "5" === state.level ? "打開隻手" : isXmas6Game() ? "" : isLevel6Chopsticks() ? "鬆開筷子" : isLevel6() && "peg" === state.level6Task ? laundryAutoHangEnabled() || isLaundryPegStoryGame() ? "等一等" : "放手" : level6AutoPlaceEnabled() ? "等一等" : "打開隻手" : "";
         }(phase);
         if (!phrase) return "";
         const now = nowMs(), key = publicPatientVoiceGuide.cycle + ":" + phase + ":" + String(itemId || "");
@@ -15856,6 +16059,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const y = Number.isFinite(Number(s.cursorY)) ? Number(s.cursorY) : cursorY;
             if (Number.isFinite(y) && (publicPatientVoiceGuide.bestY = Number.isFinite(publicPatientVoiceGuide.bestY) ? Math.min(publicPatientVoiceGuide.bestY, y) : y), 
             s.onTarget && s.stillGrasped) return publicPatientVoiceSay("target", itemId, !!s.silent);
+            if (isXmas6Game()) return s.stillGrasped ? publicPatientVoiceSay("raise", itemId, !!s.silent) : "";
             const upward = Number(publicPatientVoiceGuide.holdStartY) - Number(publicPatientVoiceGuide.bestY), meaningfulUp = Math.max(36, .055 * gameCanvas.height);
             return s.stillGrasped && publicPatientVoiceGuide.targetAbove && nowMs() - publicPatientVoiceGuide.holdStartedAt >= PUBLIC_PATIENT_VOICE_HOLD_GRACE_MS && upward < meaningfulUp ? publicPatientVoiceSay("raise", itemId, !!s.silent) : "";
         }
@@ -15896,6 +16100,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function graspPrompt(key) {
         if (laundryAutoHangEnabled() && isLevel6RealToolTask()) return "prep" === key ? "鬆開衣夾" : "hold" === key ? "捏住衣夾攞起" : "carry" === key ? "舉高去衣架" : "對準衣架，自動掛上";
+        if (isXmas6Game()) return "prep" === key || "hold" === key ? "攞飾物" : "掛飾物";
         if (isLevel6RealToolTask()) {
             const w = level6ToolWords();
             return "prep" === key ? w.open + w.noun : "hold" === key ? "peg" === state.level6Task ? "捏住衣夾攞起" : w.close + w.noun + "拿起" : "carry" === key ? "保持夾住" : w.open + w.noun + "放下";
@@ -15953,20 +16158,28 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             }(onPlate, heldItem ? heldItem.r : 60);
             overRack ? laundryAutoHangSince || (laundryAutoHangSince = nowMs()) : laundryAutoHangSince = 0;
             const releasing = overRack && nowMs() - laundryAutoHangSince >= LAUNDRY_AUTO_HANG_MS || (isLevel6ToolGestureTask() ? publicPegReleaseRelaxationEnabled() ? !isGrasping || pegRelativeOpen : handOpenPrep : isPinchMode() ? handOpenPrep : !isGrasping);
-            if (updatePublicPatientVoiceGuide({
+            updatePublicPatientVoiceGuide({
                 phase: "held",
                 item: heldItem,
                 zones: targets,
                 onTarget: isXmas5Game() ? xmas5OverTree(heldItem) : !!voiceNearPlate,
                 stillGrasped: !releasing,
                 cursorY: cursorY
-            }), releasing) {
+            });
+            const xmas6Held = isXmas6Game(), xmas6Auto = xmas6Held && function(item, x, y, now) {
+                const l6 = xmasStory.l6;
+                return !!item && (l6.key !== item.xmasKey && (l6.key = item.xmasKey, l6.px = x, 
+                l6.py = y, l6.carried = !1, l6.overSince = 0), !l6.carried && Math.hypot(x - l6.px, y - l6.py) >= .15 * Math.min(gameCanvas.width, gameCanvas.height) && (l6.carried = !0), 
+                xmas5OverTree(item) ? (l6.overSince || (l6.overSince = now), l6.carried && now - l6.overSince >= LEVEL6_AUTO_PLACE_MS) : (l6.overSince = 0, 
+                !1));
+            }(heldItem, cursorX, cursorY, nowMs()), dropDwellMs = xmas6Held ? xmas6Auto ? 0 : xmas5OverTree(heldItem) ? 220 : Math.max(220, 500) : 220;
+            if (releasing || xmas6Auto) {
                 const now = nowMs();
                 0 === releaseDwellStart ? (releaseDwellStart = now, releaseDwellPlate = onPlate) : releaseDwellPauseAt && (now - releaseDwellLastOpenAt <= 100 ? releaseDwellStart += now - releaseDwellPauseAt : (releaseDwellStart = now, 
                 releaseDwellPlate = onPlate), releaseDwellPauseAt = 0), releaseDwellLastOpenAt = now, 
                 noteReleaseAttemptStart();
                 const elapsed = now - releaseDwellStart;
-                if (elapsed >= 220) {
+                if (elapsed >= dropDwellMs) {
                     if (onPlate) {
                         const xmas5Drop = isXmas5Game() && "xmas_tree" === onPlate.type, dimsumOrderDrop = isDimsumBowlGame() && "dimsum_plate" === onPlate.type, laundryOrderDrop = isLaundryRackGame() && "laundry_rack" === onPlate.type, fridgeDrop = isFridgeGame() && "fridge" === onPlate.type;
                         (dimsumOrderDrop ? dimsumBowlAccepts(heldItem) : laundryOrderDrop ? laundryRackAccepts(heldItem, onPlate) : fridgeDrop ? fridgeTryPlace(heldItem, cursorX, cursorY, onPlate) : xmas5Drop ? xmas5TryPlace(heldItem) : heldItem.targetType === onPlate.type) ? (dimsumOrderDrop ? dimsumBowlPlace(heldItem) : laundryOrderDrop && laundryRackPlace(heldItem, onPlate), 
@@ -16022,7 +16235,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     releaseDwellStart = 0, releaseDwellPlate = null, releaseDwellPauseAt = 0, releaseDwellLastOpenAt = 0, 
                     pegRelativeHoldReset(), laundryAutoHangSince = 0;
                 } else {
-                    const pct = Math.round(elapsed / 220 * 100);
+                    const pct = Math.round(elapsed / dropDwellMs * 100);
                     setActionPrompt(graspPrompt("release"), pct + "%");
                 }
             } else {
@@ -16053,7 +16266,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const locked = foods.find(f => f.id === basicContactCandidate && !f.removed && !f.held);
                 locked && (nearest = locked, overFood = !0);
             }
-            if (overFood && level6ArriveArmEnabled() ? (basicArriveId !== nearest.id && (basicArriveId = nearest.id, 
+            const xmas6 = isXmas6Game();
+            if (!xmas6 || overFood && isGrasping || (xmasStory.l6.sqId = "", xmasStory.l6.sqAt = 0), 
+            overFood && level6ArriveArmEnabled() ? (basicArriveId !== nearest.id && (basicArriveId = nearest.id, 
             basicArriveStart = now), directContact && !isGrasping && !basicGraspArmed && now - basicArriveStart >= LEVEL6_ARRIVE_ARM_MS && (basicGraspArmed = !0, 
             basicArriveArmed = !0, basicGraspCandidate = nearest.id, basicOpenStart = 0)) : (basicArriveId = "", 
             basicArriveStart = 0, basicArriveArmed && (basicArriveArmed = !1, basicGraspArmed = !1)), 
@@ -16067,7 +16282,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const pct = Math.min(100, Math.round((now - basicOpenStart) / PREP_OPEN_MS * 100));
                 now - basicOpenStart >= PREP_OPEN_MS && (basicGraspArmed = !0, basicArriveArmed = !1), 
                 setActionPrompt(graspPrompt(basicGraspArmed ? "hold" : "prep"), basicGraspArmed ? graspPrompt("carry") : pct + "%");
-            } else if (!basicGraspArmed || basicGraspCandidate !== nearest.id || openPrep || isGrasping) if (basicGraspArmed && basicGraspCandidate === nearest.id && isGrasping) {
+            } else if (!basicGraspArmed || basicGraspCandidate !== nearest.id || openPrep || isGrasping) if (!xmas6 || !isGrasping || basicGraspArmed && basicGraspCandidate === nearest.id) if (basicGraspArmed && basicGraspCandidate === nearest.id && isGrasping) {
                 basicGraspStart || (basicGraspStart = now, isLevel67GestureMode());
                 const pct = Math.min(100, Math.round((now - basicGraspStart) / GRASP_HOLD_MS * 100));
                 now - basicGraspStart >= GRASP_HOLD_MS ? (basicArriveId = "", basicArriveStart = 0, 
@@ -16080,7 +16295,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 transportStartX = cursorX, transportStartY = cursorY, transportStartAt = now, isLevel6() || isLevel67BareMode() || isPegMode(), 
                 nearest.label, updateHUD(), basicOpenStart = 0, basicGraspStart = 0, basicGraspCandidate = "", 
                 basicGraspArmed = !1, basicContactCandidate = "", basicContactUntil = 0, setActionPrompt(graspPrompt("carry"), affectedDirectionLabel())) : setActionPrompt(graspPrompt("hold"), pct + "%");
-            } else basicOpenStart = 0, basicGraspStart = 0, basicGraspArmed = !1, setActionPrompt(pickupArmPrompt(), isLevel6Chopsticks() ? "穩定張開後再合埋夾起" : isLevel67GestureMode() ? graspPrompt("hold") : "再輕輕合手"); else basicGraspStart = 0, 
+            } else basicOpenStart = 0, basicGraspStart = 0, basicGraspArmed = !1, setActionPrompt(pickupArmPrompt(), isLevel6Chopsticks() ? "穩定張開後再合埋夾起" : isLevel67GestureMode() ? graspPrompt("hold") : "再輕輕合手"); else basicOpenStart = 0, 
+            basicGraspStart = 0, directContact && function(item, x, y, still, now) {
+                const l6 = xmasStory.l6;
+                return !item || xmas5OverTree({
+                    x: x,
+                    y: y,
+                    r: item.r,
+                    visualR: item.visualR
+                }) ? (l6.sqId = "", l6.sqAt = 0, !1) : (l6.sqId !== item.id && (l6.sqId = item.id, 
+                l6.sqAt = now), now - l6.sqAt >= (still ? 300 : 900));
+            }(nearest, cursorX, cursorY, isStill(now), now) ? (basicGraspArmed = !0, basicArriveArmed = !1, 
+            basicGraspCandidate = nearest.id) : basicGraspArmed = !1, setActionPrompt(graspPrompt("hold"), "保持指定手指動作"); else basicGraspStart = 0, 
             setActionPrompt(graspPrompt("hold"), "保持指定手指動作"); else basicOpenStart = 0, basicGraspStart = 0, 
             basicGraspCandidate = "", basicGraspArmed = !1, basicArriveId = "", basicArriveStart = 0, 
             basicArriveArmed = !1, basicContactCandidate = "", basicContactUntil = 0, setActionPrompt(basicGraspArmed ? graspPrompt("hold") : pickupArmPrompt(), basicGraspArmed ? graspPrompt("carry") : "穩定張開後再合埋夾起");
@@ -18782,7 +19008,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v149-20261130-xmas-tree";
+  const LEVEL_APP_BUILD = "v150-20261201-level6-tree";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
