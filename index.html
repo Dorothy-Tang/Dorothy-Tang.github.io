@@ -8962,8 +8962,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     stable: !1,
                     candidate: !1,
                     candidateAt: 0
-                }, interactionTrackingPauseAt = 0, resetHandFrameAdmission(), resetPublicGameWorkAdmission(), 
-                publicCameraStall = {
+                }, resetSteadyGraspMemory(), interactionTrackingPauseAt = 0, resetHandFrameAdmission(), 
+                resetPublicGameWorkAdmission(), publicCameraStall = {
                     lastFreshAt: performance.now(),
                     lastActionAt: 0,
                     playAttempts: 0,
@@ -9073,8 +9073,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 stable: !1,
                 candidate: !1,
                 candidateAt: 0
-            }, calibDetectedOnce = !1, calibDotEmaX = -1, calibDotEmaY = -1, calibEnteredAt = performance.now(), 
-            resetCalibStall(), hideCalibForceStart();
+            }, resetSteadyGraspMemory(), calibDetectedOnce = !1, calibDotEmaX = -1, calibDotEmaY = -1, 
+            calibEnteredAt = performance.now(), resetCalibStall(), hideCalibForceStart();
             const startBtn = document.getElementById("btnStartGame");
             startBtn && (startBtn.disabled = !0);
             const status = document.getElementById("pixelCount");
@@ -10420,10 +10420,31 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         x: (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5,
                         y: (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5,
                         z: (lm[0].z + lm[5].z + lm[9].z + lm[13].z + lm[17].z) / 5
-                    }, palmScale = Math.max(distance(lm[0], lm[9]), distance(lm[5], lm[17]), .001), mainFingerPairs = [ [ 5, 8 ], [ 9, 12 ], [ 13, 16 ], [ 17, 20 ] ], graspFingerPairs = [ [ 2, 4 ], ...mainFingerPairs ], fingerExtensionRatios = mainFingerPairs.map(([mcp, tip]) => distance(lm[tip], lm[0]) / Math.max(distance(lm[mcp], lm[0]), .001)), meanTipDistance = mainFingerPairs.map(([, tip]) => tip).map(index => distance(lm[index], palmCenter) / palmScale).reduce((sum, value) => sum + value, 0) / 4, score = clamp01((1.72 - meanTipDistance) / 1.02), curledCount = graspFingerPairs.map(([mcp, tip]) => distance(lm[tip], lm[0]) / Math.max(distance(lm[mcp], lm[0]), .001)).filter(value => value <= 1.58).length, openCount = fingerExtensionRatios.filter(value => value >= 1.62).length, visibleGrasp = curledCount >= 2, visibleRelease = openCount >= 2;
+                    }, palmScale = Math.max(distance(lm[0], lm[9]), distance(lm[5], lm[17]), .001), mainFingerPairs = [ [ 5, 8 ], [ 9, 12 ], [ 13, 16 ], [ 17, 20 ] ], graspFingerPairs = [ [ 2, 4 ], ...mainFingerPairs ], fingerExtensionRatios = mainFingerPairs.map(([mcp, tip]) => distance(lm[tip], lm[0]) / Math.max(distance(lm[mcp], lm[0]), .001)), meanTipDistance = mainFingerPairs.map(([, tip]) => tip).map(index => distance(lm[index], palmCenter) / palmScale).reduce((sum, value) => sum + value, 0) / 4, score = clamp01((1.72 - meanTipDistance) / 1.02), graspFingerRatios = graspFingerPairs.map(([mcp, tip]) => distance(lm[tip], lm[0]) / Math.max(distance(lm[mcp], lm[0]), .001)), curledCount = graspFingerRatios.filter(value => value <= 1.58).length, openCount = fingerExtensionRatios.filter(value => value >= 1.62).length, visibleGrasp = curledCount >= 2, visibleRelease = openCount >= 2;
                     let isGrasping = isGraspingPrev ? openCount < 2 : curledCount >= 2;
-                    const graspThresholds = state;
-                    if (Number.isFinite(graspThresholds.personalGraspEnter) && Number.isFinite(graspThresholds.personalGraspExit) && (isGrasping = isGraspingPrev ? !visibleRelease && score >= graspThresholds.personalGraspExit : visibleGrasp || score >= graspThresholds.personalGraspEnter), 
+                    const graspThresholds = state, usePersonalGrasp = Number.isFinite(graspThresholds.personalGraspEnter) && Number.isFinite(graspThresholds.personalGraspExit);
+                    if (usePersonalGrasp && (isGrasping = isGraspingPrev ? !visibleRelease && score >= graspThresholds.personalGraspExit : visibleGrasp || score >= graspThresholds.personalGraspEnter), 
+                    "5" !== state.level || "grasp" !== state.gameType || isLevel6DigiflexTask() || (isGrasping = function(isGraspingPrev, wouldEnter, wouldStay, ratios, score, scoreStep, now) {
+                        let mem = steadyGraspMemory;
+                        !mem || now - mem.at <= STEADY_MEMORY_MS || (mem = null);
+                        const clearedOutside = !!mem && mem.grasping !== isGraspingPrev && mem.lastAnswer !== isGraspingPrev;
+                        if (!mem || mem.grasping !== isGraspingPrev && !clearedOutside) mem = {
+                            grasping: isGraspingPrev,
+                            smooth: ratios.slice(),
+                            far: ratios.slice(),
+                            smoothScore: score,
+                            farScore: score,
+                            lastAnswer: isGraspingPrev,
+                            at: now
+                        }; else {
+                            for (let i = 0; i < ratios.length; i++) mem.smooth[i] += (ratios[i] - mem.smooth[i]) * STEADY_SMOOTH, 
+                            mem.far[i] = mem.grasping ? Math.min(mem.far[i], mem.smooth[i]) : Math.max(mem.far[i], mem.smooth[i]);
+                            mem.smoothScore += (score - mem.smoothScore) * STEADY_SMOOTH, mem.farScore = mem.grasping ? Math.max(mem.farScore, mem.smoothScore) : Math.min(mem.farScore, mem.smoothScore);
+                        }
+                        let answer;
+                        return answer = !wouldEnter || wouldStay ? isGraspingPrev ? wouldStay : wouldEnter : mem.grasping ? !(ratios.some((value, i) => i > 0 && value >= 1.62 && value - mem.far[i] >= STEADY_FINGER_STEP) || scoreStep > 0 && score <= mem.farScore - scoreStep) : ratios.some((value, i) => value <= 1.58 && mem.far[i] - value >= STEADY_FINGER_STEP) || scoreStep > 0 && score >= mem.farScore + scoreStep, 
+                        mem.lastAnswer = answer, mem.at = now, steadyGraspMemory = mem, answer;
+                    }(!!isGraspingPrev, usePersonalGrasp ? visibleGrasp || score >= graspThresholds.personalGraspEnter : visibleGrasp, usePersonalGrasp ? !visibleRelease && score >= graspThresholds.personalGraspExit : !visibleRelease, graspFingerRatios, score, !usePersonalGrasp || visibleGrasp && visibleRelease ? 0 : Math.min(STEADY_SCORE_STEP, Math.max(.01, graspThresholds.personalGraspEnter - graspThresholds.personalGraspExit)), nowMs())), 
                     isLevel6DigiflexTask()) {
                         const enter = Number.isFinite(state.personalGraspEnter) ? state.personalGraspEnter : .56, exit = Number.isFinite(state.personalGraspExit) ? state.personalGraspExit : .5;
                         isGrasping = isGraspingPrev ? score >= exit : score >= enter;
@@ -10519,6 +10540,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             generation: generation,
             result: interpreted
         }, interpreted;
+    }
+    const STEADY_FINGER_STEP = .05, STEADY_SCORE_STEP = .04, STEADY_SMOOTH = .12, STEADY_MEMORY_MS = 1500;
+    let steadyGraspMemory = null;
+    function resetSteadyGraspMemory() {
+        steadyGraspMemory = null;
     }
     const PINCH_ENTER = .58, PINCH_EXIT = .62, PINCH_OPEN = .66, TOOL_PINCH_DEFAULTS = {
         enter: .58,
@@ -15420,7 +15446,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v150  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v151  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -19008,7 +19034,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v150-20261201-level6-tree";
+  const LEVEL_APP_BUILD = "v151-20261203-steady-hand";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
