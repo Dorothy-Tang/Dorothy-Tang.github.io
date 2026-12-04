@@ -1517,6 +1517,22 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         </div>
       </div>
     </div>
+    <div class="card collapsible collapsed" id="laundry5PlayCard" data-accordion="laundry5-play" hidden>
+      <h2><span>洗衫玩法</span>
+        <span class="selected-preview" id="preview-laundry5-play">同色衫籃</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="laundry5PlayOptions">
+          <button class="option-btn selected" type="button" data-laundry5-play="colour">
+            同色衫籃（預設）
+            <small>攞起件衫，放入同色嘅籃</small>
+          </button>
+          <button class="option-btn" type="button" data-laundry5-play="story">
+            洗衫晾衫
+            <small>入洗衣機 → 晾衫 → 收衫 → 摺衫 → 入衣櫃；揸拳頭攞起，打開隻手放低</small>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="card collapsible collapsed" id="fridgeDifficultyCard" data-accordion="fridge-difficulty" hidden>
       <h2><span>雪櫃難度</span>
         <span class="selected-preview" id="preview-fridge-difficulty">基本</span></h2>
@@ -1940,6 +1956,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         shoulderTargetDeg: 60,
         shoulderExerciseMode: "active",
         laundryPegStory: !0,
+        laundry5Story: !1,
         laundryDifficulty: "basic",
         fridgeDifficulty: "basic",
         cookSqueezeAmount: "normal",
@@ -2739,6 +2756,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         this.save(), this.translate(2 * x, 0), this.scale(-1, 1), this.textAlign = "left" === a || "start" === a ? "right" : "right" === a || "end" === a ? "left" : a, 
         void 0 === maxW ? base.call(this, text, x, y) : base.call(this, text, x, y, maxW), 
         this.restore();
+    }
+    function storySideFlipEnd(ctx) {
+        storySideFlip.on && (delete ctx.fillText, storySideFlip.on = !1, ctx.restore());
     }
     function storySideUpright(ctx, fn) {
         ctx.save(), ctx.translate(storySideFlip.cw, 0), ctx.scale(-1, 1), delete ctx.fillText, 
@@ -5312,7 +5332,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         resetLaundryStory(), laundryStory.rounds = Math.max(0, roundsDone || 0), laundryStory.loadSize = laundryLoadSizeKey(), 
         laundryStory.list = buildLaundryList(laundryStory.loadSize, laundryStory.rounds + 1), 
         laundryStory.steps = buildLaundrySteps(laundryStory.list, laundryStory.rounds + 1, {
-            autoWash: isLaundryPegStoryGame()
+            autoWash: isLaundryCarryStoryGame()
         }), laundryStory.basket = laundryStory.list.slice(), laundryStory.pole = laundryStory.list.map(() => null), 
         laundryStory.shelf = laundryStory.list.map(() => null), laundryStory.active = !0, 
         laundryStory.stepStartedMs = nowMs();
@@ -5346,8 +5366,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const it = LAUNDRY_STORY_ITEMS[id], im = it && it.img();
         return im && im.complete && im.naturalWidth > 0 ? im : null;
     }
+    function laundryCarryFlip() {
+        return isLaundryCarryStoryGame() && affectedSideSign() < 0;
+    }
     function laundryStoryGeometry(cw, ch) {
-        const g = shopGeometry(cw, ch, isLaundryPegStoryGame()), portrait = g.portrait, m = Math.min(cw, ch), stripH = Math.max(24, .058 * m), stripY = ch - stripH - .012 * m, floorY = stripY - .012 * m, gs = m * (portrait ? .28 : .32), basketW = Math.min(m * (portrait ? .42 : .5), cw * (portrait ? .46 : .27)), basketH = 322 * basketW / 520, mkBasket = (x, k) => {
+        const g = shopGeometry(cw, ch, isLaundryCarryStoryGame()), portrait = g.portrait, m = Math.min(cw, ch), stripH = Math.max(24, .058 * m), stripY = ch - stripH - .012 * m, floorY = stripY - .012 * m, gs = m * (portrait ? .28 : .32), basketW = Math.min(m * (portrait ? .42 : .5), cw * (portrait ? .46 : .27)), basketH = 322 * basketW / 520, mkBasket = (x, k) => {
             const h = basketH * (k || 1);
             return {
                 x: x,
@@ -5359,7 +5382,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     y: floorY - .84 * h
                 }
             };
-        }, basketX = Math.max(basketW / 2 + .012 * cw, cw * (portrait ? .24 : .19)), bigLook = !isLaundryPegStoryGame(), room = Math.max(60, floorY - g.contentTop - 6), tall = Math.max(60, floorY - g.bannerY - 10 * g.cssScale), sideGap = 12 * g.cssScale, washBaseH = Math.min(.8 * ch, tall, .36 * cw * 560 / 404), washTop = 78 * g.cssScale, washBottom = ch - 4 * g.cssScale, washK = bigLook && !portrait ? Math.max(1, Math.min(1.5, .38 * cw / (404 * washBaseH / 560), (washBottom - washTop) / washBaseH)) : 1, washerH = portrait ? Math.min(.52 * ch, room, .52 * cw * 560 / 404) : Math.min(.8 * ch, tall, .36 * cw * 560 / 404) * washK, washerW = 404 * washerH / 560, washer = {
+        }, basketX = Math.max(basketW / 2 + .012 * cw, cw * (portrait ? .24 : .19)), bigLook = !isLaundryCarryStoryGame(), room = Math.max(60, floorY - g.contentTop - 6), tall = Math.max(60, floorY - g.bannerY - 10 * g.cssScale), sideGap = 12 * g.cssScale, washBaseH = Math.min(.8 * ch, tall, .36 * cw * 560 / 404), washTop = 78 * g.cssScale, washBottom = ch - 4 * g.cssScale, washK = bigLook && !portrait ? Math.max(1, Math.min(1.5, .38 * cw / (404 * washBaseH / 560), (washBottom - washTop) / washBaseH)) : 1, washerH = portrait ? Math.min(.52 * ch, room, .52 * cw * 560 / 404) : Math.min(.8 * ch, tall, .36 * cw * 560 / 404) * washK, washerW = 404 * washerH / 560, washer = {
             x: cw - washerW / 2 - .02 * cw,
             y: (washK > 1 ? washBottom : floorY) - washerH / 2,
             w: washerW,
@@ -5374,7 +5397,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             y: washer.y - washerH / 2 + .095 * washerH,
             r: .07 * washerW
         };
-        const washBK = bigLook ? portrait ? 1.25 : Math.max(1, Math.min(2, .83 * (floorY - g.contentTop) / basketH, .4 * cw / basketW)) : 1, washBW = basketW * washBK, washBX = bigLook && !portrait ? Math.max(washBW / 2 + .012 * cw, Math.min(.42 * cw, washer.x - washerW / 2 + .1 * washBW - washBW / 2)) : Math.max(washBW / 2 + .012 * cw, basketX), poleY = g.contentTop + .035 * m, poleLap = bigLook && !portrait ? .66 : .78, poleBasket = mkBasket(.5 * cw, bigLook ? portrait ? 1.25 : Math.max(.8, Math.min(1.25, (floorY - poleY - .335 * m) / (basketH * poleLap))) : .8), hangH = Math.max(40, Math.min(m * (portrait ? .34 : .4), floorY - poleY - poleBasket.h * poleLap)), poleX0 = .04 * cw, poleX1 = .96 * cw, wardH = portrait ? Math.min(.5 * ch, room, .5 * cw * 640 / 441) : Math.min(.8 * ch, tall, .34 * cw * 640 / 441), wardW = 441 * wardH / 640, wardrobe = {
+        const washBK = bigLook ? portrait ? 1.25 : Math.max(1, Math.min(2, .83 * (floorY - g.contentTop) / basketH, .4 * cw / basketW)) : 1, washBW = basketW * washBK, washBX = bigLook && !portrait ? Math.max(washBW / 2 + .012 * cw, Math.min(.42 * cw, washer.x - washerW / 2 + .1 * washBW - washBW / 2)) : Math.max(washBW / 2 + .012 * cw, basketX), poleY = g.contentTop + .035 * m, poleLap = bigLook && !portrait ? .66 : .78, poleK = bigLook ? portrait ? 1.25 : Math.max(.8, Math.min(1.25, (floorY - poleY - .335 * m) / (basketH * poleLap))) : .8, poleBasket = mkBasket(.5 * cw, poleK), hangH = Math.max(40, Math.min(m * (portrait ? .34 : .4), floorY - poleY - poleBasket.h * poleLap)), poleX0 = .04 * cw, poleX1 = .96 * cw, wardH = portrait ? Math.min(.5 * ch, room, .5 * cw * 640 / 441) : Math.min(.8 * ch, tall, .34 * cw * 640 / 441), wardW = 441 * wardH / 640, wardrobe = {
             x: cw - wardW / 2 - cw * (portrait ? .01 : .02),
             y: floorY - wardH / 2,
             w: wardW,
@@ -5385,8 +5408,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             w: tableW,
             th: Math.max(8, .028 * m),
             bottom: floorY
-        }, foldW = .62 * gs, foldH = .25 * gs, nItems = Math.max(1, laundryStory.list.length || 4), pileStep = Math.max(.4 * foldH, Math.min(.82 * foldH, (table.topY - g.contentTop - 1.2 * foldH) / nItems));
-        return {
+        }, foldW = .62 * gs, foldH = .25 * gs, nItems = Math.max(1, laundryStory.list.length || 4), pileStep = Math.max(.4 * foldH, Math.min(.82 * foldH, (table.topY - g.contentTop - 1.2 * foldH) / nItems)), L = {
             g: g,
             portrait: portrait,
             m: m,
@@ -5440,6 +5462,73 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 };
             }
         };
+        return isLaundryCarryStoryGame() ? function(L, cw, d) {
+            const portrait = L.portrait, w = L.washer, g = L.g, out = function(cw, portrait, view, d) {
+                if (!isLaundryCarryStoryGame()) return null;
+                const mix = (a, b, t) => a + (b - a) * t, edge = .012 * cw, bw = d.basketW, lap = portrait ? .2 : .05, bx1 = Math.min(.86 * cw, cw - bw / 2 - edge), wx1 = Math.max(d.washerW / 2 + .02 * cw, Math.min(.47 * cw, bx1 - bw / 2 + bw * lap - d.washerW / 2)), bx0 = Math.max(bw / 2 + edge, Math.min(.4 * cw, d.washerX - d.washerW / 2 + bw * lap - bw / 2)), pbw = d.poleBasketW, px0 = Math.max(pbw / 2 + edge, cw * (portrait ? .32 : .36)), px1 = Math.min(cw * (portrait ? .82 : .86), cw - pbw / 2 - edge), rbx = portrait ? Math.max(bw / 2 + edge, .3 * cw) : Math.max(bw / 2 + edge, Math.min(.36 * cw, d.wardLeft - .85 * d.tableW - bw / 2));
+                return {
+                    washerX: mix(d.washerX, wx1, view.wash),
+                    washBasketX: mix(bx0, bx1, view.wash),
+                    poleBasketX: mix(px0, px1, view.pole),
+                    slotX0: cw * (portrait ? .22 : .38),
+                    slotX1: cw * (portrait ? .98 : .94),
+                    roomBasketX: rbx,
+                    tableX: portrait ? .34 * cw : (rbx + bw / 2 + d.wardLeft) / 2
+                };
+            }(cw, portrait, function() {
+                const none = {
+                    wash: 0,
+                    pole: 0
+                };
+                if (!isLaundryCarryStoryGame()) return none;
+                const step = laundryStory.anim.step || laundryCurrentStep();
+                if (!step) return none;
+                const sceneT = "scene" === step.kind ? clamp01((nowMs() - laundryStory.stepStartedMs) / Math.max(1, step.ms || 1)) : 0, ease = t => t * t * (3 - 2 * t);
+                return {
+                    wash: "unload" === step.action ? 1 : "washing" === step.cut ? ease(clamp01((sceneT - .84) / .14)) : 0,
+                    pole: "collect" === step.action ? 1 : "sun" === step.cut ? ease(clamp01((sceneT - .76) / .2)) : 0
+                };
+            }(), {
+                basketW: d.basketW,
+                washerW: w.w,
+                washerX: w.x,
+                poleBasketW: L.poleBasket.w,
+                wardLeft: d.wardLeft,
+                tableW: d.tableW
+            });
+            if (!out) return L;
+            if (w.x = out.washerX, w.door.x = out.washerX, w.button.x = out.washerX - w.w / 2 + .87 * w.w, 
+            L.washBasket = d.mkBasket(out.washBasketX, 1), L.poleBasket = d.mkBasket(out.poleBasketX, d.poleK), 
+            L.roomBasket = d.mkBasket(out.roomBasketX, 1), L.table.x = out.tableX, !portrait) {
+                const a = {
+                    x0: g.panelRight,
+                    x1: w.x - w.w / 2 - d.sideGap
+                }, b = {
+                    x0: w.x + w.w / 2 + d.sideGap,
+                    x1: cw - 64 * g.cssScale
+                };
+                b.x1 - b.x0 > a.x1 - a.x0 ? (b.x0 = Math.min(b.x0, Math.max(w.x, b.x1 - 10.6 * g.bannerFont)), 
+                L.washBanner = b) : L.washBanner = a;
+            }
+            const oldW = (L.poleX1 - L.poleX0) / Math.max(1, d.nItems) * .86, y = L.poleY + .52 * L.hangH;
+            return L.slot = (i, n) => {
+                const sw = (out.slotX1 - out.slotX0) / Math.max(1, n);
+                return {
+                    x: out.slotX0 + sw * (i + .5),
+                    y: y,
+                    w: Math.min(oldW, 1.12 * sw),
+                    rw: oldW
+                };
+            }, L;
+        }(L, cw, {
+            mkBasket: mkBasket,
+            basketW: basketW,
+            poleK: poleK,
+            wardLeft: wardLeft,
+            tableW: tableW,
+            sideGap: sideGap,
+            nItems: nItems
+        }) : L;
     }
     function drawLaundryGarment(ctx, id, cx, cy, maxW, maxH, alpha, rot) {
         const im = laundryItemImg(id);
@@ -5585,7 +5674,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             x0: cw - box.x1,
             x1: cw - box.x0
         } : null));
-        const n = LAUNDRY_STAGES.length, gap = Math.max(4, .008 * L.m), left = Math.max(isLaundryPegStoryGame() ? 104 * L.g.cssScale : .02 * cw, box ? box.x0 : 0), right = box ? Math.min(.98 * cw, box.x1) : .98 * cw, totalW = Math.min(.96 * cw, right - left, L.m * (L.portrait ? .96 : 1.5)), pw = (totalW - gap * (n - 1)) / n, x0 = Math.max(left, Math.min(cw / 2 - totalW / 2, right - totalW)), h = L.stripH, font = Math.round(Math.min(.52 * h, .26 * pw));
+        const n = LAUNDRY_STAGES.length, gap = Math.max(4, .008 * L.m), left = Math.max(isLaundryCarryStoryGame() ? 104 * L.g.cssScale : .02 * cw, box ? box.x0 : 0), right = box ? Math.min(.98 * cw, box.x1) : .98 * cw, totalW = Math.min(.96 * cw, right - left, L.m * (L.portrait ? .96 : 1.5)), pw = (totalW - gap * (n - 1)) / n, x0 = Math.max(left, Math.min(cw / 2 - totalW / 2, right - totalW)), h = L.stripH, font = Math.round(Math.min(.52 * h, .26 * pw));
         ctx.save(), ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.font = "800 " + font + 'px "PingFang TC","Noto Sans TC",sans-serif';
         for (let i = 0; i < n; i++) {
             const x = x0 + i * (pw + gap), done = i < stage, cur = i === stage;
@@ -5634,7 +5723,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const key = "rep" === cur.kind ? cur.action : "washing" === cur.cut || "sun" === cur.cut ? cur.cut : "";
                 if (key && laundryStory.spokenKey !== key) {
                     laundryStory.spokenKey = key;
-                    const pegSay = isLaundryPegStoryGame() && "rep" === cur.kind && LAUNDRY_PEG_TEXT[cur.action];
+                    const pegSay = isLaundryCarryStoryGame() && "rep" === cur.kind && LAUNDRY_PEG_TEXT[cur.action];
                     try {
                         "rep" === cur.kind ? stepSay(pegSay ? pegSay.say : storySay(cur.text)) : (stepRepeatClear(), 
                         speakCantonese(storySay(cur.text)));
@@ -5650,7 +5739,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             text: "今日要洗衫",
             en: "Laundry day",
             ms: 2200
-        }, fly = "fly" === anim.phase, animP = fly ? clamp01((nowMs() - anim.startedMs) / 850) : 0, progress = fly ? 1 : clamp01(Number(shoulderFlexionState.progress) || 0), sceneT = "scene" === step.kind ? clamp01((nowMs() - laundryStory.stepStartedMs) / Math.max(1, step.ms || 1)) : 0, isRep = "rep" === step.kind, act = isRep ? step.action : "", n = Math.max(1, laundryStory.list.length), peg = isLaundryPegStoryGame(), pegCarry = peg && isRep && !fly && laundryPeg.carrying, pegPts = peg && isRep ? laundryPegPoints(L, step) : null, glow = (x, y, r) => {
+        }, fly = "fly" === anim.phase, animP = fly ? clamp01((nowMs() - anim.startedMs) / 850) : 0, progress = fly ? 1 : clamp01(Number(shoulderFlexionState.progress) || 0), sceneT = "scene" === step.kind ? clamp01((nowMs() - laundryStory.stepStartedMs) / Math.max(1, step.ms || 1)) : 0, isRep = "rep" === step.kind, act = isRep ? step.action : "", n = Math.max(1, laundryStory.list.length), peg = isLaundryCarryStoryGame(), pegCarry = peg && isRep && !fly && laundryPeg.carrying, pegPts = peg && isRep ? laundryPegPoints(L, step) : null, glow = (x, y, r) => {
             peg || drawShopGlow(ctx, x, y, r);
         }, armMarker = (x, y) => {
             peg || drawShopArmMarker(ctx, g, x, y, progress);
@@ -5664,8 +5753,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 ctx.fillStyle = "#F6B04E", ctx.fill(), ctx.restore();
             }(ctx, L, x, y);
         }, along = (from, to, arc, dy) => peg ? fly ? to : pegCarry ? function(fallback, dy) {
-            const p = level6HeldDrawPoint();
-            return p ? {
+            let p = level6HeldDrawPoint();
+            return isLaundryStory5Game() && (p ? laundryPeg.lastAt = {
+                x: p.x,
+                y: p.y
+            } : p = laundryPeg.lastAt), p && laundryCarryFlip() && (p = {
+                x: gameCanvas.width - p.x,
+                y: p.y
+            }), p ? {
                 x: p.x,
                 y: p.y + (dy || 0)
             } : fallback;
@@ -5840,8 +5935,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 if (stick && (sub = dealText("用棍將件衫叉上竹", "Use the stick to lift the garment onto the pole") + (countSub ? " · " + countSub : "")), 
                 !fly || animP < .3) {
                     const p = liftAlong(b.mouth, s, arc);
-                    drawLaundryGarment(ctx, step.item, p.x, p.y, Math.min(L.gs, s.w), L.gs), liftLine(b.mouth, s, arc), 
-                    handPic(p.x, p.y + .42 * L.gs);
+                    drawLaundryGarment(ctx, step.item, p.x, p.y, Math.min(L.gs, s.rw || s.w), L.gs), 
+                    liftLine(b.mouth, s, arc), handPic(p.x, p.y + .42 * L.gs);
                 } else {
                     const q = clamp01((animP - .3) / .7);
                     drawLaundryHung(ctx, L, step.item, s, step.k, 1, 0, 1 - q, 1 - clamp01(q / .35));
@@ -5985,6 +6080,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function isLaundryPegStoryGame() {
         return "67" === state.level && "peg_laundry" === state.theme && !1 !== state.laundryPegStory;
     }
+    function isLaundry5PlayChoice() {
+        return "5" === state.level && "laundry" === state.theme && !0;
+    }
+    function isLaundryStory5Game() {
+        return isLaundry5PlayChoice() && !0 === state.laundry5Story;
+    }
+    function isLaundryCarryStoryGame() {
+        return isLaundryPegStoryGame() || isLaundryStory5Game();
+    }
     function laundryFoldSpot(L) {
         const g = L.g, land = L.pile(laundryStory.pile.length);
         return {
@@ -6015,13 +6119,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const s = L.slot(step.k, n);
             return {
                 src: pt(L.poleBasket.mouth, gr),
-                dst: pt(s, .55 * Math.min(s.w, L.hangH))
+                dst: pt(s, .55 * Math.min(s.rw || s.w, L.hangH))
             };
         }
         if ("collect" === a) {
             const s = L.slot(step.k, n);
             return {
-                src: pt(s, .55 * Math.min(s.w, L.hangH)),
+                src: pt(s, .55 * Math.min(s.rw || s.w, L.hangH)),
                 dst: pt(L.poleBasket.mouth, .5 * L.poleBasket.w)
             };
         }
@@ -6038,11 +6142,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
         return null;
     }
+    function laundryPegDstReach(L, dst) {
+        return dst.r + .06 * L.m;
+    }
     function laundryPegPlace(from) {
         const s = laundryCurrentStep();
         return !(!s || "rep" !== s.kind || "idle" !== laundryStory.anim.phase || (laundryPeg.carrying = !1, 
         laundryPeg.stayStart = 0, laundryPeg.pct = 0, laundryPeg.placed++, laundryPeg.dropFrom = from ? {
-            x: from.x,
+            x: laundryCarryFlip() ? gameCanvas.width - from.x : from.x,
             y: from.y
         } : null, picker.reset(), updatePublicPatientVoiceGuide({
             phase: "drop"
@@ -7090,9 +7197,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             try {
                 "supermarket" === state.theme ? drawSupermarketScene(ctx, cw, ch) : isXmasTreeTheme() ? drawXmasScene(ctx, cw, ch) : drawLaundryStoryScene(ctx, cw, ch);
             } finally {
-                !function(ctx) {
-                    storySideFlip.on && (delete ctx.fillText, storySideFlip.on = !1, ctx.restore());
-                }(ctx);
+                storySideFlipEnd(ctx);
             }
             return;
         }
@@ -7946,6 +8051,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
         });
     }
+    function renderLaundry5PlaySettings() {
+        const card = document.getElementById("laundry5PlayCard");
+        if (!card) return;
+        const enabled = isLaundry5PlayChoice();
+        if (card.hidden = !enabled, !enabled) return;
+        const key = !0 === state.laundry5Story ? "story" : "colour";
+        document.getElementById("preview-laundry5-play").textContent = "story" === key ? "洗衫晾衫" : "同色衫籃", 
+        document.querySelectorAll("#laundry5PlayOptions [data-laundry5-play]").forEach(button => {
+            const selected = button.dataset.laundry5Play === key;
+            button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
+        });
+    }
     function renderCookSqueezeSettings() {
         const card = document.getElementById("cookSqueezeCard");
         if (!card) return;
@@ -8110,8 +8227,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const setupGuide = document.getElementById("cameraSetupGuide");
                 setupGuide && (setupGuide.textContent = "2" === state.level ? "相機：患側前斜約 45°；肩、肘、腕及桌面入鏡。" : "3" === state.level || "4" === state.level ? "相機：橫放，患側前斜約 30–45°；軀幹及全臂入鏡。" : "相機：患手及手指入鏡。"), 
                 renderShoulderExerciseModeSettings(), renderHandCheckSettings(), renderShoulderTargetSettings(), 
-                renderLaundryDifficultySettings(), renderFridgeDifficultySettings(), renderCookSqueezeSettings(), 
-                renderDimsumDifficultySettings(), renderTimingSettings(), function() {
+                renderLaundryDifficultySettings(), renderLaundry5PlaySettings(), renderFridgeDifficultySettings(), 
+                renderCookSqueezeSettings(), renderDimsumDifficultySettings(), renderTimingSettings(), 
+                function() {
                     const slot = document.getElementById("sceneOptionSlot");
                     if (!slot) return;
                     slot.innerHTML = "";
@@ -8672,6 +8790,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if ("story" === pick) return state.laundryPegStory = !0, void renderLaundryDifficultySettings();
         state.laundryPegStory = !1, state.laundryDifficulty = LAUNDRY_DIFFICULTY_KEYS.includes(pick) ? pick : "basic", 
         renderLaundryDifficultySettings();
+    }), document.getElementById("laundry5PlayOptions").addEventListener("click", e => {
+        const button = e.target.closest("[data-laundry5-play]");
+        button && isLaundry5PlayChoice() && (state.laundry5Story = "story" === button.dataset.laundry5Play, 
+        renderLaundry5PlaySettings());
     }), document.getElementById("cookSqueezeOptions").addEventListener("click", e => {
         const button = e.target.closest("[data-cook-squeeze]");
         if (!button || "67" !== state.level || "cooking" !== state.level6Task) return;
@@ -8788,7 +8910,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const task = state.level6Task;
             return "cooking" === task ? [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ] : "chopsticks" === task ? "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ] : "peg" === task ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", "等一等，就放低" ];
         }
-        return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
+        return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? isLaundryStory5Game() ? [ "揸拳頭，攞起件衫", "擺去着燈嗰度", "打開隻手，放低" ] : [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
     }
     function updateRulesForActivity() {
         const th = getTheme(), shoulderModeCue = shoulderExerciseModeAvailable() ? shoulderExerciseProfile().cue + " · " : "", actionCue = "2" === state.level ? "患臂桌面承托 → 由中線向患側外滑 → 返回中線" : "3" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 30°／40°／50°／60° 目標 → 返回 0°" : "4" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 60° 或以上目標 → 返回 0°" : "67" === state.level ? activeLevel67ToolProfile().actionCue : "張手 → 輕握 → 放手";
@@ -8995,11 +9117,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     persistBar && (persistBar.textContent = getTheme().verbFor("4")), setPromptSlot("rules");
                 }
                 isLevel4StandaloneGame() ? advCurrent && advTeardown() : usesAdvancedThemeModule() ? function() {
-                    buildAdvDom(), ADV_ASSETS.forEach(advImg), advCurrent = state.theme, advLastW = gameCanvas.width, 
-                    advLastH = gameCanvas.height, picker.reset(), carrier.reset(), level6LastSeenCursor = null, 
-                    heldPromptKey = "", fxParticles = [], fxRings = [], advDom.reward.classList.remove("show"), 
-                    advDom.keep && advDom.keep.classList.remove("show"), clearTimeout(rewardAutoTimer), 
-                    rewardOnContinue = null, advSetNote(""), cook.active = cards.active = laundry.active = flowers.active = mj.active = !1, 
+                    buildAdvDom(), ADV_ASSETS.forEach(advImg), advCurrent = state.theme, isLaundryStory5Game() && (advCurrent = "peg_laundry"), 
+                    advLastW = gameCanvas.width, advLastH = gameCanvas.height, picker.reset(), carrier.reset(), 
+                    level6LastSeenCursor = null, heldPromptKey = "", fxParticles = [], fxRings = [], 
+                    advDom.reward.classList.remove("show"), advDom.keep && advDom.keep.classList.remove("show"), 
+                    clearTimeout(rewardAutoTimer), rewardOnContinue = null, advSetNote(""), cook.active = cards.active = laundry.active = flowers.active = mj.active = !1, 
                     promptRulesEnabled = !1, setPromptSlot("none");
                     const statusBar = document.getElementById("statusBar");
                     if (statusBar.textContent = "", delete statusBar.dataset.actionRenderKey, "cooking" === advCurrent) {
@@ -9017,7 +9139,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     laundry.reset(), laundrySetup()) : "flowers" === advCurrent ? (flowers.active = !0, 
                     flowers.reset(), flowersSetup()) : "peg_laundry" === advCurrent && (resetLaundryStory(), 
                     laundryPeg.carrying = !1, laundryPeg.stepIdx = -1, laundryPeg.stayStart = 0, laundryPeg.pct = 0, 
-                    laundryPeg.dropFrom = null, laundryPeg.placed = 0, beginLaundryStory());
+                    laundryPeg.dropFrom = null, laundryPeg.placed = 0, laundryPeg.lastAt = null, laundryPeg.backs = 0, 
+                    laundryPeg.onDst = !1, beginLaundryStory());
                 }() : (advCurrent && advTeardown(), setupTargets(), spawnInitialFoods(), isDimsumOrderGame() && newDimsumOrder(), 
                 isLaundryOrderGame() && newLaundryOrder(), isFridgeGame() && newFridgeRound()), 
                 dwellTarget = null, dwellStartTime = 0, document.getElementById("cogOverlay").classList.add("hidden"), 
@@ -10601,6 +10724,19 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         ctl.arriveStart = 0, ctl.arriveArmed && (ctl.arriveArmed = !1, ctl.armed = !1), 
         !1);
     }
+    function level5ReadyAlwaysEnabled() {
+        return "5" === state.level && isGraspStyleMode();
+    }
+    function level5RestingFistPoll(ctl, best, now, onItem) {
+        const touching = !!(best && onItem && Math.hypot(cursorX - best.x, cursorY - best.y) <= (best.r || 60) + 30);
+        if (!level5ReadyAlwaysEnabled() || !touching || !isGrasping) return ctl.restId = null, 
+        ctl.restStart = 0, ctl.restArmed && (ctl.restArmed = !1, level5ReadyAlwaysEnabled() && touching || (ctl.armed = !1)), 
+        !1;
+        ctl.restId !== best.id && (ctl.restId = best.id, ctl.restStart = now);
+        const rested = now - ctl.restStart;
+        return !ctl.armed && (rested >= 900 || rested >= 300 && isStill(now)) && (ctl.armed = !0, 
+        ctl.restArmed = !0), !(!ctl.armed || !ctl.restArmed);
+    }
     function pegRelativeHoldReset() {
         pegRelative.base = null, pegRelative.holdSince = 0, pegRelative.open = !1;
     }
@@ -11238,7 +11374,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         return Object.assign(Object.create(BASE_THEME), def);
     }
     function themeShownTitle(th) {
-        return isShoulderFlexionLevel() && th && th.shoulderTitle || (th ? th.title : "");
+        return th && "laundry" === th.id && th.shoulderTitle && isLaundryStory5Game() ? th.shoulderTitle : isShoulderFlexionLevel() && th && th.shoulderTitle || (th ? th.title : "");
     }
     const LEVEL4_GUIDE_ASSETS = {
         dimsum: {
@@ -12741,7 +12877,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         } catch (e) {}
     }
     function showFeedback(correct) {
-        if (correct && (isLaundryStoryTheme() || isLaundryPegStoryGame())) return;
+        if (correct && (isLaundryStoryTheme() || isLaundryCarryStoryGame())) return;
         if (correct && isPhotoCardTheme()) return;
         if (correct && isXmasAnyGame()) return;
         if (correct && isYumChaTheme()) return;
@@ -13736,7 +13872,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         "laundry" === advCurrent && laundrySetup(), "flowers" === advCurrent && flowersSetup()), 
                         isLevel6DigiflexTask()) handDetected ? (nowMs() < cook.outcomeUntil || nowMs() < cook.readyAt) && setActionPrompt("放鬆", "") : setActionPrompt("患手入鏡", ""); else if (handDetected) {
                             const advancedHeld = !(!carrier.heldId && !picker.heldId), advancedHover = !(!carrier.hoverId && !picker.hoverId);
-                            if ("peg_laundry" === advCurrent) setActionPrompt(advancedHeld ? "移到目的地，等一等" : advancedHover ? "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
+                            if ("peg_laundry" === advCurrent) isLaundryStory5Game() ? setActionPrompt(advancedHeld ? laundryPeg.onDst ? "打開隻手" : "擺去着燈嗰度" : advancedHover ? "揸拳頭" : "隻手去着燈嗰度", "") : setActionPrompt(advancedHeld ? "移到目的地，等一等" : advancedHover ? "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
                                 const advancedArmed = !(!carrier.armed && !picker.armed);
                                 setActionPrompt(isGrasping ? !level6AutoPlaceEnabled() || advancedArmed || level6QuickReadyEnabled() ? "捏住" : "先打開隻手" : "捏住攞起", "");
                             } else setActionPrompt("打開隻手", "");
@@ -14172,14 +14308,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             }
                             cardsPanel();
                         }() : "laundry" === advCurrent ? function() {
-                            const items = laundry.garments.filter(g => !g.gone), zones = laundry.baskets.map(b => ({
+                            const items = laundry.garments.filter(g => !g.gone), zones = function(zones, held) {
+                                if (!held) return zones;
+                                const own = zones.filter(z => z.ref && z.ref.color === held.color);
+                                return own.length ? own.concat(zones.filter(z => !own.includes(z))) : zones;
+                            }(laundry.baskets.map(b => ({
                                 id: b.id,
                                 x: b.x,
                                 y: b.y,
                                 w: 1.1 * b.w,
                                 h: 1.2 * b.h,
                                 ref: b
-                            })), ev = carrier.poll(items, zones), held = laundry.garments.find(g => g.id === carrier.heldId);
+                            })), laundry.garments.find(g => g.id === carrier.heldId)), ev = carrier.poll(items, zones), held = laundry.garments.find(g => g.id === carrier.heldId);
                             if (held && !held.gone && (held.x = cursorX, held.y = cursorY), ev.grab) {
                                 const g = laundry.garments.find(x => x.id === ev.grab);
                                 g && (laundry.msg = "拿住" + LAUNDRY_COLORS[g.color].name + g.name + "，放入" + LAUNDRY_COLORS[g.color].name + "衫籃。"), 
@@ -14239,14 +14379,21 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             const L = flowers.layout || (flowersSetup(), flowers.layout), items = flowers.palette.map(p => carrier.heldId === p.id ? {
                                 ...p,
                                 x: cursorX,
-                                y: cursorY
+                                y: cursorY,
+                                r: null != L.heldR ? L.heldR : p.r
                             } : p).concat(flowers.placed.map(p => ({
                                 id: p.id,
                                 x: carrier.heldId === p.id ? cursorX : p.x,
                                 y: carrier.heldId === p.id ? cursorY : p.y - p.size * p.scale * .38,
                                 r: Math.max(46, p.size * p.scale * .3),
                                 placed: !0
-                            }))), zones = [ (vase = L.vase, {
+                            }))), zones = [ (vase = L.vase, null != vase.zoneTop && null != vase.zoneBottom ? {
+                                id: "vase",
+                                x: vase.x,
+                                y: (vase.zoneTop + vase.zoneBottom) / 2,
+                                w: 1.16 * vase.w,
+                                h: vase.zoneBottom - vase.zoneTop
+                            } : {
                                 id: "vase",
                                 x: vase.x,
                                 y: vase.y - .3 * vase.h,
@@ -14275,10 +14422,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                             kind: p.kind,
                                             name: p.name,
                                             x: vase.x,
-                                            y: vase.y - .34 * vase.h,
+                                            y: null != vase.stemY ? vase.stemY : vase.y - .34 * vase.h,
                                             rot: 0,
                                             scale: 1,
-                                            size: 2 * L.size
+                                            size: L.placedSize || 2 * L.size
                                         };
                                         flowerSnapToVase(item, vase), flowers.placed.push(item), flowers.sel = flowers.placed.length - 1, 
                                         correctCount++, isLevel6() || grabCount++, updateHUD(), rewardSmall({
@@ -14302,7 +14449,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             if (laundryPeg.stepIdx !== laundryStory.idx && (laundryPeg.stepIdx = laundryStory.idx, 
                             laundryPeg.carrying = !1, laundryPeg.stayStart = 0, picker.reset()), laundryPeg.pct = 0, 
                             !step || "rep" !== step.kind || "idle" !== laundryStory.anim.phase) return void (picker.pct = 0);
-                            const L = laundryStoryGeometry(gameCanvas.width, gameCanvas.height), pts = laundryPegPoints(L, step);
+                            const L = laundryStoryGeometry(gameCanvas.width, gameCanvas.height), pts = function(pts, cw) {
+                                if (!pts || !laundryCarryFlip()) return pts;
+                                const m = p => p ? {
+                                    x: cw - p.x,
+                                    y: p.y,
+                                    r: p.r
+                                } : p;
+                                return {
+                                    src: m(pts.src),
+                                    dst: m(pts.dst)
+                                };
+                            }(laundryPegPoints(L, step), gameCanvas.width);
                             if (pts) {
                                 if (!laundryPeg.carrying) {
                                     const id = "peg-step-" + laundryStory.idx;
@@ -14314,13 +14472,36 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                         label: "衫"
                                     } ], null), laundryPeg.pct = picker.pct, picker.heldId === id) {
                                         if (!pts.dst) return void laundryPegPlace(pts.src);
-                                        laundryPeg.carrying = !0, laundryPeg.stayStart = 0, playShopDing();
+                                        laundryPeg.carrying = !0, laundryPeg.stayStart = 0, laundryPeg.lastAt = null, laundryPeg.onDst = !1, 
+                                        playShopDing();
                                     }
                                     return;
                                 }
-                                if (cursorX < 0 || !handDetected || detectionHeldGrace) laundryPeg.stayStart = 0; else if (Math.hypot(cursorX - pts.dst.x, cursorY - pts.dst.y) <= function(L, dst) {
-                                    return dst.r + .06 * L.m;
-                                }(L, pts.dst)) {
+                                if (isLaundryStory5Game()) !function(L, pts) {
+                                    const id = "peg-step-" + laundryStory.idx, held = {
+                                        id: id,
+                                        x: cursorX,
+                                        y: cursorY,
+                                        r: .5 * L.gs,
+                                        label: "衫"
+                                    }, zone = function(L, dst) {
+                                        const reach = laundryPegDstReach(L, dst);
+                                        return {
+                                            id: "laundry-story-dst",
+                                            x: dst.x,
+                                            y: dst.y,
+                                            w: 2 * reach,
+                                            h: 2 * reach
+                                        };
+                                    }(L, pts.dst);
+                                    laundryPeg.onDst = cursorX >= 0 && handDetected && heldItemTouchesZone(held, zone);
+                                    const out = picker.poll([ held ], zone);
+                                    laundryPeg.pct = picker.pct, out === id ? laundryPegPlace({
+                                        x: cursorX,
+                                        y: cursorY
+                                    }) : "__invalid__" !== out && picker.heldId || (laundryPeg.carrying = !1, laundryPeg.lastAt = null, 
+                                    laundryPeg.backs++);
+                                }(L, pts); else if (cursorX < 0 || !handDetected || detectionHeldGrace) laundryPeg.stayStart = 0; else if (Math.hypot(cursorX - pts.dst.x, cursorY - pts.dst.y) <= laundryPegDstReach(L, pts.dst)) {
                                     const now = nowMs();
                                     laundryPeg.stayStart || (laundryPeg.stayStart = now), laundryPeg.pct = Math.min(1, (now - laundryPeg.stayStart) / LEVEL6_AUTO_PLACE_MS), 
                                     now - laundryPeg.stayStart >= LEVEL6_AUTO_PLACE_MS && laundryPegPlace({
@@ -14912,9 +15093,38 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                     ctx.stroke(), ctx.restore()));
                                 }), isPatientVisualCueMode()) {
                                     const pot = advImg("v77_wide_pot");
-                                    pot && pot.complete && pot.naturalWidth && (ctx.save(), ctx.shadowColor = "rgba(0,0,0,0.28)", 
-                                    ctx.shadowBlur = 14, ctx.shadowOffsetY = 6, drawImageScaled(ctx, pot, vase.x - .5 * vase.w, vase.y - .5 * vase.h, vase.w, vase.h), 
-                                    ctx.restore());
+                                    if (pot && pot.complete && pot.naturalWidth) {
+                                        ctx.save(), ctx.shadowColor = "rgba(0,0,0,0.28)", ctx.shadowBlur = 14, ctx.shadowOffsetY = 6;
+                                        const long = function(pot, w, h) {
+                                            if (w = Math.round(w), h = Math.round(h), !(w > 0 && h > 0 && pot && pot.naturalWidth)) return null;
+                                            const c = flowersLongPotCache;
+                                            if (c && c.w === w && c.h === h && c.src === pot.src) return c.canvas;
+                                            const iw = pot.naturalWidth, ih = pot.naturalHeight, T = FLOWER_POT_TILE, tile = T.rightStart - T.leftEnd, ends = T.leftEnd + (iw - T.rightStart), want = w * ih / h / T.stretch, n = Math.max(1, Math.min(12, Math.round((want - ends) / tile)));
+                                            if (n <= 1) return null;
+                                            let canvas;
+                                            try {
+                                                canvas = document.createElement("canvas"), canvas.width = w, canvas.height = h;
+                                            } catch (e) {
+                                                return null;
+                                            }
+                                            const g = canvas.getContext("2d"), sx = w / (ends + tile * n);
+                                            let x = 0;
+                                            const part = (from, to) => {
+                                                const dw = (to - from) * sx;
+                                                g.drawImage(pot, from, 0, to - from, ih, x, 0, dw + .6, h), x += dw;
+                                            };
+                                            part(0, T.leftEnd);
+                                            for (let i = 0; i < n; i++) part(T.leftEnd, T.rightStart);
+                                            return part(T.rightStart, iw), flowersLongPotCache = {
+                                                w: w,
+                                                h: h,
+                                                src: pot.src,
+                                                canvas: canvas
+                                            }, canvas;
+                                        }(pot, vase.w, vase.h);
+                                        long ? ctx.drawImage(long, vase.x - .5 * vase.w, vase.y - .5 * vase.h, vase.w, vase.h) : drawImageScaled(ctx, pot, vase.x - .5 * vase.w, vase.y - .5 * vase.h, vase.w, vase.h), 
+                                        ctx.restore();
+                                    }
                                 } else drawSprite(ctx, advImg("v75_vase"), vase.x, vase.y, vase.h, {
                                     shadow: !0
                                 });
@@ -14934,7 +15144,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             ctx.textAlign = "center", ctx.textBaseline = "bottom", ctx.fillText("花瓶", L.vase.x, L.vase.y + .62 * L.vase.h), 
                             ctx.restore()), advDrawCursor(ctx, carrier.pct), advDrawHeldReleasePrompt(ctx, carrier.heldId);
                         }(ctx); else if ("peg_laundry" === advCurrent) return void function(ctx) {
-                            drawLaundryStoryScene(ctx, gameCanvas.width, gameCanvas.height), advDrawCursor(ctx, laundryPeg.pct);
+                            const cw = gameCanvas.width, ch = gameCanvas.height;
+                            if (laundryCarryFlip()) {
+                                ctx.save(), ctx.translate(cw, 0), ctx.scale(-1, 1), ctx.beginPath(), storySideFlip.on = !0, 
+                                storySideFlip.cw = cw, ctx.fillText = storySideFlipText;
+                                try {
+                                    drawLaundryStoryScene(ctx, cw, ch);
+                                } finally {
+                                    storySideFlipEnd(ctx);
+                                }
+                            } else drawLaundryStoryScene(ctx, cw, ch);
+                            advDrawCursor(ctx, laundryPeg.pct);
                         }(ctx);
                         fxUpdateDraw(ctx);
                     }()) : (function() {
@@ -15446,7 +15666,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v151  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v152  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -16619,7 +16839,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 return dealText("啤牌：今手仲有 " + left + " 張未揭，下次繼續。", "Cards: " + left + " more card(s) to reveal in this hand. Carry on next time.");
             }() : "";
             dealSummary.hidden = !dealLine, dealSummary.textContent = dealLine;
-            const laundryLine = isLaundryStoryTheme() || isLaundryPegStoryGame() ? function() {
+            const laundryLine = isLaundryStoryTheme() || isLaundryCarryStoryGame() ? function() {
                 if (!laundryStory.list.length || laundryStory.repsDone <= 0 && laundryStory.rounds <= 0) return "";
                 const n = laundryStory.list.length, r = laundryStory.rounds;
                 return r >= 1 && !laundryStory.completed && laundryStory.repsDone > 0 ? dealText("洗衫晾衫：今次做齊 " + r + " 轉（每轉 " + n + " 件衫，由洗衫到入衣櫃），第 " + (r + 1) + " 轉做到「" + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].zh + "」呢一步。", "Laundry: " + r + " full round(s) today (" + n + " garments each, from washing to the wardrobe); round " + (r + 1) + ' reached the "' + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].en + '" step.') : r >= 2 ? dealText("洗衫晾衫：今次做齊 " + r + " 轉，每轉 " + n + " 件衫由洗衫、晾衫、摺衫到放入衣櫃。", "Laundry: " + r + " full rounds today, " + n + " garments each, washed, dried, folded and put away.") : laundryStory.completed || r >= 1 ? dealText("洗衫晾衫：今次 " + n + " 件衫由洗衫、晾衫、摺衫到放入衣櫃，全部做齊。", "Laundry: all " + n + " garments were washed, dried, folded and put away today.") : dealText("洗衫晾衫：今次做到「" + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].zh + "」呢一步，下次繼續。", 'Laundry: reached the "' + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].en + '" step today. Carry on next time.');
@@ -17008,11 +17228,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function level5PostReleaseOpenLocked(controller, now) {
         const lockMs = level5PostReleaseOpenMs();
-        return !(!lockMs || !controller.postReleaseOpenStart || (handReleasedOrOpen() || (controller.postReleaseOpenStart = now), 
-        now - controller.postReleaseOpenStart >= lockMs ? (controller.postReleaseOpenStart = 0, 
-        1) : (controller.armed = !1, controller.openStart = 0, controller.graspStart = 0, 
-        controller.graspId = null, controller.contactId = null, controller.contactUntil = 0, 
-        0)));
+        return lockMs && controller.postReleaseOpenStart ? (controller.postReleaseSince || (controller.postReleaseSince = now), 
+        handReleasedOrOpen() || (controller.postReleaseOpenStart = now), now - controller.postReleaseOpenStart >= lockMs || now - controller.postReleaseSince >= 1200 ? (controller.postReleaseOpenStart = 0, 
+        controller.postReleaseSince = 0, !1) : (controller.armed = !1, controller.openStart = 0, 
+        controller.graspStart = 0, controller.graspId = null, controller.contactId = null, 
+        controller.contactUntil = 0, !0)) : (controller.postReleaseSince = 0, !1);
     }
     function selTol() {
         return isGraspStyleMode() ? SEL_TOL.grasp : SEL_TOL.reach, isGraspStyleMode() ? 86 : 64;
@@ -17083,6 +17303,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         sqId: null,
         sqStart: 0,
         reset() {
+            this.restId = null, this.restStart = 0, this.restArmed = !1, this.postReleaseSince = 0, 
             this.hoverId = null, this.start = 0, this.pct = 0, this.armed = !1, this.lock = null, 
             this.startId = null, this.openStart = 0, this.graspStart = 0, this.graspId = null, 
             this.heldId = null, this.relStart = 0, this.relPauseAt = 0, this.relLastOpenAt = 0, 
@@ -17093,13 +17314,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         poll(items, releaseZone) {
             if (this.pct = 0, cursorX < 0 || !handDetected) return this.hoverId = null, this.openStart = 0, 
             this.graspStart = 0, this.graspId = null, this.armed = !1, this.sqId = null, this.sqStart = 0, 
-            this.postReleaseOpenStart && (this.postReleaseOpenStart = nowMs()), null;
+            this.restId = null, this.restStart = 0, this.restArmed = !1, this.postReleaseOpenStart && (this.postReleaseOpenStart = nowMs()), 
+            null;
             const now = nowMs();
             if (detectionHeldGrace) return this.hoverId = this.heldId || null, this.start = 0, 
             this.startId = null, this.pct = 0, this.armed = !1, this.openStart = 0, this.graspStart = 0, 
             this.graspId = null, this.relStart = 0, this.relPauseAt = 0, this.relLastOpenAt = 0, 
             this.contactId = null, this.contactUntil = 0, this.sqId = null, this.sqStart = 0, 
-            this.postReleaseOpenStart && (this.postReleaseOpenStart = now), null;
+            this.restId = null, this.restStart = 0, this.restArmed = !1, this.postReleaseOpenStart && (this.postReleaseOpenStart = now), 
+            null;
             if (this.heldId && isGraspStyleMode()) {
                 this.hoverId = this.heldId;
                 const held = items.find(it => it.id === this.heldId) || null;
@@ -17159,7 +17382,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             this.graspId = null, this.contactId = null, this.contactUntil = 0, level6ArriveArmPoll(this, null, now), 
             isGraspStyleMode() && handReleasedOrOpen() && (this.openStart || (this.openStart = now), 
             now - this.openStart >= advancedGraspArmMs() && (this.armed = !0)), level6SqueezedPickPoll(this, null, now, !1), 
-            isGraspStyleMode() && !this.armed && isLevel6Chopsticks() && setActionPrompt("先張開筷子", "穩定張開後再合埋夾起"), 
+            level5RestingFistPoll(this, null, now, !1), isGraspStyleMode() && !this.armed && isLevel6Chopsticks() && setActionPrompt("先張開筷子", "穩定張開後再合埋夾起"), 
             null;
             this.hoverId = best.id;
             const arrived = level6ArriveArmPoll(this, best, now, !!directContact && !isGrasping);
@@ -17170,7 +17393,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 openForPickup: !(!isGraspStyleMode() || !handReleasedOrOpen() && !arrived)
             });
             const squeezedPick = isGraspStyleMode() && level6SqueezedPickPoll(this, best, now, !!directContact);
-            if (isGraspStyleMode()) {
+            if (level5RestingFistPoll(this, best, now, !!directContact && !best.placed), isGraspStyleMode()) {
                 if (handReleasedOrOpen()) {
                     this.graspStart = 0, this.graspId = null, this.openStart || (this.openStart = now);
                     const armMs = advancedGraspArmMs();
@@ -17221,6 +17444,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         arriveStart: 0,
         arriveArmed: !1,
         reset() {
+            this.restId = null, this.restStart = 0, this.restArmed = !1, this.postReleaseSince = 0, 
             this.heldId = null, this.hoverId = null, this.startId = null, this.start = 0, this.pct = 0, 
             this.armed = !1, this.relStart = 0, this.relPauseAt = 0, this.relLastOpenAt = 0, 
             this.openStart = 0, this.graspStart = 0, this.graspId = null, this.contactId = null, 
@@ -17233,14 +17457,16 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 drop: null,
                 zone: null
             };
-            if (this.pct = 0, cursorX < 0 || !handDetected) return this.openStart = 0, this.graspStart = 0, 
-            this.graspId = null, this.armed = !1, this.postReleaseOpenStart && (this.postReleaseOpenStart = nowMs()), 
+            if (this.pct = 0, cursorX < 0 || !handDetected) return this.restId = null, this.restStart = 0, 
+            this.restArmed = !1, this.openStart = 0, this.graspStart = 0, this.graspId = null, 
+            this.armed = !1, this.postReleaseOpenStart && (this.postReleaseOpenStart = nowMs()), 
             ev;
             const now = nowMs();
             if (detectionHeldGrace) return this.hoverId = this.heldId || null, this.startId = null, 
             this.start = 0, this.pct = 0, this.armed = !1, this.openStart = 0, this.graspStart = 0, 
             this.graspId = null, this.relStart = 0, this.relPauseAt = 0, this.relLastOpenAt = 0, 
-            this.contactId = null, this.contactUntil = 0, this.postReleaseOpenStart && (this.postReleaseOpenStart = now), 
+            this.restId = null, this.restStart = 0, this.restArmed = !1, this.contactId = null, 
+            this.contactUntil = 0, this.postReleaseOpenStart && (this.postReleaseOpenStart = now), 
             ev;
             if (!this.heldId) {
                 if (level5PostReleaseOpenLocked(this, now)) return this.hoverId = null, this.startId = null, 
@@ -17250,7 +17476,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 best ? (this.contactId = best.id, this.contactUntil = now + advancedContactGraceMs()) : isGraspStyleMode() && this.contactId && now <= this.contactUntil && (best = items.find(it => it.id === this.contactId && !it.gone) || null), 
                 this.hoverId = best ? best.id : null;
                 const arrived = level6ArriveArmPoll(this, best, now, !!directContact && !isGrasping);
-                if (updatePublicPatientVoiceGuide({
+                if (level5RestingFistPoll(this, best, now, !(!directContact || best && best.placed)), 
+                updatePublicPatientVoiceGuide({
                     phase: "contact",
                     item: best,
                     touching: !!best,
@@ -18706,7 +18933,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             this.name = "", this.sigStrokes = [], this.palettePage = 0, this.movingId = "", 
             this.moveOrigin = null;
         }
-    }, FLOWERS_PATIENT_MAX_SIZE = 180, FLOWERS_PATIENT_MIN_SIZE_FOR_8 = 150, FLOWERS_PATIENT_LEFT_CLEAR_PX = 165;
+    }, FLOWERS_PATIENT_MAX_SIZE = 230, FLOWERS_PATIENT_MIN_SIZE_FOR_8 = 150, FLOWERS_PATIENT_LEFT_CLEAR_PX = 165, FLOWERS_PATIENT_SIZE_PER_GAP = 1.25, FLOWERS_PATIENT_POT_H = {
+        wide: .15,
+        tall: .14
+    }, FLOWERS_PATIENT_ORDER = [ "v75f_02", "v75f_04", "v75f_01", "v75f_07", "v75f_08", "v75f_03", "v75f_06", "v75f_05" ], FLOWERS_PATIENT_ORDER_TALL = [ "v75f_04", "v75f_07", "v75f_08", "v75f_06", "v75f_02", "v75f_01", "v75f_03", "v75f_05" ];
     function flowersSetup() {
         const cw = gameCanvas.width, ch = gameCanvas.height, portrait = ch > cw, batch = FLOWER_KINDS.slice(flowers.palettePage * FLOWERS_PER_PAGE, flowers.palettePage * FLOWERS_PER_PAGE + FLOWERS_PER_PAGE), patientLarge = isPatientVisualCueMode(), layout = function(cw, ch, portrait, patientLarge) {
             if (!patientLarge) {
@@ -18720,7 +18950,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             }
             const gapForRow = (perRow, gapCap) => Math.min(gapCap, (cw / 2 - FLOWERS_PATIENT_LEFT_CLEAR_PX) / ((perRow - 1) / 2));
             if (portrait) {
-                const gap = gapForRow(4, Math.min(.23 * cw, 240)), size = Math.min(.9 * gap, FLOWERS_PATIENT_MAX_SIZE);
+                const gap = gapForRow(4, Math.min(.23 * cw, 240)), size = Math.min(gap * FLOWERS_PATIENT_SIZE_PER_GAP, FLOWERS_PATIENT_MAX_SIZE);
                 return {
                     gap: gap,
                     size: size,
@@ -18728,15 +18958,19 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     rowStep: 1.22 * size
                 };
             }
-            let perRow = FLOWERS_PER_PAGE, gap = gapForRow(perRow, Math.min(.118 * cw, 190)), size = Math.min(1.04 * gap, FLOWERS_PATIENT_MAX_SIZE);
-            return size < FLOWERS_PATIENT_MIN_SIZE_FOR_8 && (perRow = 6, gap = gapForRow(perRow, Math.min(.157 * cw, 220)), 
-            size = Math.min(1.04 * gap, FLOWERS_PATIENT_MAX_SIZE)), {
+            let perRow = FLOWERS_PER_PAGE, gap = gapForRow(perRow, Math.min(.118 * cw, 190));
+            1.04 * gap < FLOWERS_PATIENT_MIN_SIZE_FOR_8 && (perRow = 6, gap = gapForRow(perRow, Math.min(.157 * cw, 220)));
+            const size = Math.min(gap * FLOWERS_PATIENT_SIZE_PER_GAP, FLOWERS_PATIENT_MAX_SIZE);
+            return {
                 gap: gap,
                 size: size,
                 perRow: perRow,
                 rowStep: 1.22 * size
             };
-        }(cw, 0, portrait, patientLarge), {gap: gap, size: size, perRow: perRow, rowStep: rowStep} = layout, shown = perRow < FLOWERS_PER_PAGE && !portrait ? batch.slice(0, perRow) : batch, rows = Math.ceil(shown.length / perRow), lastRowY = ch - .62 * size - 8, trayTop = lastRowY - (rows - 1) * rowStep - .62 * size;
+        }(cw, 0, portrait, patientLarge), {gap: gap, size: size, perRow: perRow, rowStep: rowStep} = layout, ordered = patientLarge ? function(batch, portrait) {
+            const picked = (portrait ? FLOWERS_PATIENT_ORDER_TALL : FLOWERS_PATIENT_ORDER).map(key => batch.find(k => k.key === key)).filter(Boolean);
+            return picked.length === batch.length ? picked : batch;
+        }(batch, portrait) : batch, skip = Math.max(0, Math.floor((ordered.length - perRow) / 2)), shown = perRow < FLOWERS_PER_PAGE && !portrait ? patientLarge ? ordered.slice(skip, skip + perRow) : batch.slice(0, perRow) : ordered, rows = Math.ceil(shown.length / perRow), lastRowY = ch - .62 * size - 8 - (patientLarge ? .08 * size + .03 * ch : 0), trayTop = lastRowY - (rows - 1) * rowStep - size * (patientLarge ? .6 : .62);
         flowers.palette = shown.map((k, i) => {
             const row = Math.floor(i / perRow), col = i % perRow;
             return {
@@ -18749,17 +18983,22 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 size: size
             };
         });
-        const vaseH = patientLarge ? .25 * ch : Math.min(ch * (portrait ? .34 : .42), 400);
-        flowers.layout = {
+        const vaseH = patientLarge ? ch * (portrait ? FLOWERS_PATIENT_POT_H.tall : FLOWERS_PATIENT_POT_H.wide) : Math.min(ch * (portrait ? .34 : .42), 400), potGap = Math.max(8, .015 * ch);
+        if (flowers.layout = {
             vase: {
                 x: .5 * cw,
-                y: isPublicLevel5VerticalFlow() || isLevel6() && "flowers" === state.theme ? .53 * ch : patientLarge ? trayTop - .5 * vaseH : ch - 1.3 * size - .5 * vaseH,
+                y: patientLarge ? trayTop - potGap - .5 * vaseH : ch - 1.3 * size - .5 * vaseH,
                 w: patientLarge ? cw : .68 * vaseH,
                 h: vaseH
             },
             size: size,
             trayTop: trayTop
-        }, carrier.reset(), flowersPanel();
+        }, patientLarge) {
+            const vase = flowers.layout.vase, potTop = vase.y - .5 * vaseH, heldR = Math.min(.5 * size, potGap + .12 * size);
+            vase.zoneTop = Math.min(.3525 * ch, potTop - .06 * ch) - (.5 * size - heldR), vase.zoneBottom = vase.y + .5 * vaseH, 
+            flowers.layout.heldR = heldR, vase.stemY = vase.y - .1 * vaseH, flowers.layout.placedSize = Math.min(2 * size, Math.max(1.4 * size, 1.08 * vase.stemY));
+        }
+        carrier.reset(), flowersPanel();
     }
     function flowersPanel() {
         updatePatientGameInstruction(), advSetPanel({
@@ -18816,8 +19055,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         p.x = vase.x + dx * vase.w * .43;
         const cw = gameCanvas.width || 0, bloomHalf = Math.max(0, (p.size || 0) * (p.scale || 1) * .36);
         cw > 2 * bloomHalf && (p.x = Math.max(bloomHalf, Math.min(cw - bloomHalf, p.x))), 
-        p.y = vase.y - .34 * vase.h, p.rot = Math.max(-.42, Math.min(.42, null == p.rot ? .3 * dx : p.rot));
+        p.y = null != vase.stemY ? vase.stemY : vase.y - .34 * vase.h, p.rot = Math.max(-.42, Math.min(.42, null == p.rot ? .3 * dx : p.rot));
     }
+    const FLOWER_POT_TILE = {
+        leftEnd: 370,
+        rightStart: 687,
+        stretch: 4.2
+    };
+    let flowersLongPotCache = null;
     const flowersFinishApi = "function" == typeof startFlowersKeepsake ? {
         run: () => startFlowersKeepsake()
     } : {
@@ -18865,6 +19110,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             y: cursorY,
             grasping: !!isGrasping
         }), level6QuickReadyEnabled() && level6CursorLive() && !picker.heldId && (pct = 1), 
+        !level5ReadyAlwaysEnabled() || !level6CursorLive() || picker.heldId || carrier.heldId || picker.postReleaseOpenStart || carrier.postReleaseOpenStart || (pct = 1), 
         ctx.save(), isGraspStyleMode()) {
             if (isPatientVisualCueMode()) {
                 const handEmoji = isGrasping ? "✊🏻" : "✋🏻", closedHandSize = isLevel6() ? Math.max(210, Math.min(280, .27 * Math.min(gameCanvas.width, gameCanvas.height))) : Math.max(104, Math.min(124, .16 * Math.min(gameCanvas.width, gameCanvas.height))), handSize = isGrasping ? closedHandSize : 1.5 * closedHandSize;
@@ -19034,7 +19280,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v151-20261203-steady-hand";
+  const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
