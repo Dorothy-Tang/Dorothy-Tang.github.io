@@ -1533,6 +1533,22 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         </div>
       </div>
     </div>
+    <div class="card collapsible collapsed" id="dimsumServeCard" data-accordion="dimsum-serve" hidden>
+      <h2><span>點心玩法</span>
+        <span class="selected-preview" id="preview-dimsum-serve">原本玩法</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="dimsumServeOptions">
+          <button class="option-btn selected" type="button" data-dimsum-serve="classic">
+            原本玩法（預設）
+            <small id="dimsumServeClassicHint">攞起點心，放去同款蒸籠</small>
+          </button>
+          <button class="option-btn" type="button" data-dimsum-serve="teahouse">
+            茶樓
+            <small id="dimsumServeTeahouseHint">同屋企人飲茶：邊個想食，就攞畀邊個</small>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="card collapsible collapsed" id="fridgeDifficultyCard" data-accordion="fridge-difficulty" hidden>
       <h2><span>雪櫃難度</span>
         <span class="selected-preview" id="preview-fridge-difficulty">基本</span></h2>
@@ -1956,6 +1972,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         shoulderTargetDeg: 60,
         shoulderExerciseMode: "active",
         laundryPegStory: !0,
+        dimsumServe: !1,
         laundry5Story: !1,
         laundryDifficulty: "basic",
         fridgeDifficulty: "basic",
@@ -2074,6 +2091,45 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function isLevel6DigiflexTask() {
         return isLevel6() && "cooking" === state.level6Task;
+    }
+    function level6ReleaseAnywhere() {
+        return isLevel6() && !isLevel6Chopsticks() && !isLevel6DigiflexTask();
+    }
+    const level6Toward = {
+        key: null,
+        d0: -1,
+        best: -1
+    };
+    function level6TowardReset() {
+        level6Toward.key = null, level6Toward.d0 = -1, level6Toward.best = -1;
+    }
+    function level6TowardNote(key, zone) {
+        if (null == key || !zone) return void level6TowardReset();
+        const t = level6Toward;
+        if (t.key !== key && (t.key = key, t.d0 = -1, t.best = -1), cursorX < 0 || !handDetected || detectionHeldGrace) return;
+        const d = function(zone) {
+            return null != zone.r ? Math.max(0, Math.hypot(cursorX - zone.x, cursorY - zone.y) - zone.r) : Math.hypot(Math.max(0, Math.abs(cursorX - zone.x) - zone.w / 2), Math.max(0, Math.abs(cursorY - zone.y) - zone.h / 2));
+        }(zone);
+        t.d0 < 0 ? (t.d0 = d, t.best = d) : d < t.best && (t.best = d);
+    }
+    function level6MovedToward(key) {
+        const t = level6Toward;
+        if (null == key || t.key !== key || t.d0 < 0) return !1;
+        const need = Math.min(.3 * t.d0, .06 * Math.min(gameCanvas.width, gameCanvas.height));
+        return t.d0 - t.best >= need;
+    }
+    function level6AnywhereTarget(item, targets) {
+        if (!item || !level6ReleaseAnywhere()) return null;
+        const list = targets || [];
+        if (isXmas6Game()) return list.find(t => "xmas_tree" === t.type) || null;
+        if (!isLaundryRackGame()) return null;
+        const racks = list.filter(t => "laundry_rack" === t.type);
+        if (!racks.length) return null;
+        if (isLaundrySortGame()) {
+            const want = laundrySortRackFor(item.targetType);
+            return want < 0 ? null : racks.find(t => laundryRackIndexOf(t) === want) || null;
+        }
+        return isLaundryBasicGame() || laundryOrderAccepts(item) ? isLaundryZoneGame() ? racks.find(t => laundryRackIndexOf(t) === laundryLitRack) || null : racks.slice().sort((a, b) => dist(item.x, item.y, a.x, a.y) - dist(item.x, item.y, b.x, b.y))[0] : null;
     }
     function level6ToolWords() {
         return "xmastree" === state.level6Task ? {
@@ -2316,6 +2372,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         a.phase = "idle", a.startedMs = 0, a.slot = -1, a.member = -1, a.done = !1, a.stage = 0, 
         a.say = 0;
     }
+    function resetYumCha() {
+        yumCha.bag = [], yumCha.bagPos = 0, yumCha.table = [], yumCha.order = [], yumCha.served = 0, 
+        yumCha.ticks = [], yumCha.delivered = [], yumCha.eaten = [], yumCha.bills = 0, yumCha.tableNo = 0, 
+        yumCha.previewLift = null, yumCha.arrivedMs = 0, resetYumChaAnim();
+    }
     function beginYumChaTable() {
         if (yumCha.bagPos + 6 > yumCha.bag.length) {
             const last = {};
@@ -2334,6 +2395,80 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function ensureYumChaTable() {
         yumCha.table.length || beginYumChaTable();
+    }
+    function yumChaGeometry(cw, ch) {
+        const portrait = ch > cw, cssScale = cw / Math.max(1, gameCanvas.clientWidth || cw), cssW = cw / cssScale, cssH = ch / cssScale, phone = portrait && cssW <= 600, top = (portrait ? 176 : 84) * cssScale, pad = 16 * cssScale, font = Math.round(Math.max(15 * cssScale, .042 * Math.min(cw, ch)));
+        let sheet, sw = cw, sceneBottom = ch - .4 * pad;
+        if (phone) {
+            const pipW = (Math.min(.4 * cssW, 168) + 22) * cssScale, pipH = (Math.min(.25 * cssH, 210) + 22) * cssScale;
+            sheet = {
+                x: .5 * pad,
+                y: ch - pipH - .4 * pad,
+                w: cw - pipW - .5 * pad,
+                h: pipH,
+                cols: 1,
+                rows: 6
+            }, sceneBottom = sheet.y - .5 * pad;
+        } else if (portrait) {
+            const sheetH = Math.min(.2 * ch, 236 * cssScale);
+            sheet = {
+                x: .6 * pad,
+                y: ch - sheetH - .5 * pad,
+                w: cw - 1.2 * pad,
+                h: sheetH,
+                cols: 3,
+                rows: 2
+            }, sceneBottom = sheet.y - .5 * pad;
+        } else {
+            const sheetW = Math.max(7.2 * font, Math.min(.25 * cw, 10.5 * font));
+            sheet = {
+                x: cw - sheetW - pad,
+                y: top + .2 * pad,
+                w: sheetW,
+                h: ch - top - 1.2 * pad,
+                cols: 1,
+                rows: 6
+            }, sw = sheet.x - .6 * pad;
+        }
+        const scx = 0 + sw / 2, sh = sceneBottom - top, plateH = 1.9 * font, n = YUM_CHA_FAMILY.length, slotW = .92 * sw / n, fh = Math.max(30, Math.min(.36 * sh, .95 * slotW / .76)), tableTop = top + plateH + .88 * fh, ds = Math.max(20, Math.min(.6 * slotW, .52 * fh)), tableRx = .8 * sw, tableRy = Math.max(40, .92 * (ch - tableTop)), tableCy = tableTop + tableRy, edgeY = x => tableCy - tableRy * Math.sqrt(Math.max(0, 1 - Math.pow((x - scx) / tableRx, 2))), memberX = i => 0 + .04 * sw + slotW * (i + .5);
+        let spotMax = tableTop;
+        for (let i = 0; i < n; i++) spotMax = Math.max(spotMax, edgeY(memberX(i)) + .6 * ds);
+        const bigTop = spotMax + .5 * ds + .2 * pad, bigH = Math.max(40, Math.min(sceneBottom - bigTop - .2 * pad, .46 * sw * .92)), bigW = bigH / .92, bigX = scx, bigY = sceneBottom - .2 * pad - bigH / 2, members = [];
+        for (let i = 0; i < n; i++) {
+            const x = memberX(i), e = edgeY(x);
+            members.push({
+                x: x,
+                bottom: e + .08 * fh,
+                h: fh,
+                spotY: e + .5 * ds
+            });
+        }
+        return {
+            portrait: portrait,
+            cssScale: cssScale,
+            top: top,
+            pad: pad,
+            font: font,
+            sheet: sheet,
+            sx: 0,
+            sw: sw,
+            scx: scx,
+            sh: sh,
+            sceneBottom: sceneBottom,
+            plateH: plateH,
+            slotW: slotW,
+            fh: fh,
+            tableTop: tableTop,
+            ds: ds,
+            tableRx: tableRx,
+            tableRy: tableRy,
+            tableCy: tableCy,
+            bigW: bigW,
+            bigH: bigH,
+            bigX: bigX,
+            bigY: bigY,
+            members: members
+        };
     }
     function yumChaSpot(g, member, k) {
         const m = g.members[member], two = function(member) {
@@ -2381,6 +2516,73 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             ctx.globalAlpha = 1, drawYumChaSteam(ctx, cx, y + .3 * h - lift * h * .1, .8 * w, Math.min(1, lift) * baseAlpha, now);
         }
         ctx.restore();
+    }
+    function drawYumChaRoom(ctx, cw, ch, g) {
+        const wallH = g.tableTop + .1 * g.fh, wall = ctx.createLinearGradient(0, 0, 0, wallH);
+        if (wall.addColorStop(0, "#F4E6C8"), wall.addColorStop(1, "#E6CFA4"), ctx.fillStyle = wall, 
+        ctx.fillRect(0, 0, cw, wallH), imgTeahouseBg.complete && imgTeahouseBg.naturalWidth > 0) {
+            const iw = imgTeahouseBg.naturalWidth, srcH = .235 * imgTeahouseBg.naturalHeight, sc = Math.max(cw / iw, wallH / srcH), dw = iw * sc, dh = srcH * sc;
+            ctx.drawImage(imgTeahouseBg, 0, 0, iw, srcH, (cw - dw) / 2, wallH - dh, dw, dh);
+        }
+        ctx.fillStyle = "rgba(60,30,10,0.10)", ctx.fillRect(0, 0, cw, wallH);
+        const floor = ctx.createLinearGradient(0, wallH, 0, ch);
+        floor.addColorStop(0, "#7C2F25"), floor.addColorStop(1, "#4F1D17"), ctx.fillStyle = floor, 
+        ctx.fillRect(0, wallH, cw, ch - wallH);
+    }
+    function drawYumChaTable(ctx, cw, ch, g) {
+        const rx = g.tableRx, ry = g.tableRy, cy = g.tableCy;
+        ctx.save(), ctx.fillStyle = "rgba(0,0,0,0.22)", ctx.beginPath(), ctx.ellipse(g.scx, cy + .5 * g.pad, 1.02 * rx, ry, 0, 0, 2 * Math.PI), 
+        ctx.fill();
+        const cloth = ctx.createLinearGradient(0, g.tableTop, 0, ch);
+        cloth.addColorStop(0, "#F3E6CF"), cloth.addColorStop(.25, "#FFF8EA"), cloth.addColorStop(1, "#F6EAD3"), 
+        ctx.fillStyle = cloth, ctx.beginPath(), ctx.ellipse(g.scx, cy, rx, ry, 0, 0, 2 * Math.PI), 
+        ctx.fill(), ctx.lineWidth = Math.max(2, .1 * g.font), ctx.strokeStyle = "rgba(176,142,92,0.55)", 
+        ctx.beginPath(), ctx.ellipse(g.scx, cy, rx, ry, 0, 0, 2 * Math.PI), ctx.stroke(), 
+        ctx.fillStyle = "rgba(190,214,214,0.30)", ctx.strokeStyle = "rgba(120,150,150,0.40)", 
+        ctx.beginPath(), ctx.ellipse(g.bigX, g.bigY + .1 * g.bigH, .78 * g.bigW, .52 * g.bigH, 0, 0, 2 * Math.PI), 
+        ctx.fill(), ctx.stroke(), ctx.restore();
+    }
+    function drawYumChaSheet(ctx, g, t, active) {
+        const s = g.sheet, a = yumCha.anim, f = g.font, wide = s.cols > 1, headH = f * (wide ? 1.5 : g.portrait ? 1.45 : 1.8), footH = wide ? 0 : f * (g.portrait ? 1.3 : 1.5);
+        let ticked = 0;
+        yumCha.table.forEach((d, i) => {
+            (yumCha.ticks[i] || active && a.slot === i && t >= 1700) && ticked++;
+        });
+        const left = Math.max(0, 6 - ticked), titleText = dealText("點心紙", "Order sheet"), tableText = dealText("第 " + yumCha.tableNo + " 枱", "Table " + yumCha.tableNo), leftText = left > 0 ? dealText("仲差 " + left + " 籠", left + " to go") : dealText("食齊喇！", "All served!");
+        ctx.save(), ctx.shadowColor = "rgba(0,0,0,0.35)", ctx.shadowBlur = .5 * f, ctx.shadowOffsetY = .12 * f, 
+        ctx.fillStyle = "#FFFDF4", rrPath(ctx, s.x, s.y, s.w, s.h, .45 * f), ctx.fill(), 
+        ctx.shadowColor = "transparent", ctx.shadowBlur = 0, ctx.shadowOffsetY = 0, ctx.save(), 
+        rrPath(ctx, s.x, s.y, s.w, s.h, .45 * f), ctx.clip(), ctx.fillStyle = "#B3261E", 
+        ctx.fillRect(s.x, s.y, s.w, headH), ctx.restore(), ctx.textBaseline = "middle", 
+        ctx.fillStyle = "#FFFFFF", ctx.font = "900 " + Math.round(.98 * f) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
+        ctx.textAlign = "left", ctx.fillText(titleText, s.x + .6 * f, s.y + .54 * headH, .42 * s.w), 
+        ctx.font = "800 " + Math.round(.82 * f) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
+        wide ? (ctx.textAlign = "center", ctx.fillText(tableText, s.x + .52 * s.w, s.y + .54 * headH, .24 * s.w), 
+        ctx.textAlign = "right", ctx.fillStyle = "#FFE27A", ctx.fillText(leftText, s.x + s.w - .6 * f, s.y + .54 * headH, .3 * s.w)) : (ctx.textAlign = "right", 
+        ctx.fillText(tableText, s.x + s.w - .6 * f, s.y + .54 * headH, .44 * s.w));
+        const gridY = s.y + headH, gridH = s.h - headH - footH, cellW = s.w / s.cols, cellH = gridH / s.rows;
+        yumCha.table.forEach((d, i) => {
+            const col = i % s.cols, row = Math.floor(i / s.cols), x = s.x + col * cellW, y = gridY + row * cellH, isNow = active && a.slot === i, tick = yumCha.ticks[i] || isNow && t >= 1700;
+            isNow && t >= 147 && !yumCha.ticks[i] && (ctx.fillStyle = "rgba(255,226,122,0.55)", 
+            ctx.fillRect(x + .15 * f, y + .06 * cellH, cellW - .3 * f, .88 * cellH)), ctx.strokeStyle = "rgba(120,90,60,0.28)", 
+            ctx.lineWidth = Math.max(1, .04 * f), ctx.beginPath(), ctx.moveTo(x + .4 * f, y + cellH), 
+            ctx.lineTo(x + cellW - .4 * f, y + cellH), ctx.stroke();
+            const b = Math.min(.62 * cellH, 1.25 * f), bx = x + .55 * f, by = y + (cellH - b) / 2;
+            if (ctx.fillStyle = "#FFFFFF", ctx.strokeStyle = "#8A6A45", ctx.lineWidth = Math.max(2, .08 * f), 
+            rrPath(ctx, bx, by, b, b, .16 * b), ctx.fill(), ctx.stroke(), tick) {
+                const pop = isNow ? clamp01((t - 1700) / 200) : 1;
+                !function(ctx, bx, by, b, scale) {
+                    ctx.save(), ctx.translate(bx + b / 2, by + b / 2), ctx.scale(scale, scale), ctx.translate(-b / 2, -b / 2), 
+                    ctx.lineCap = "round", ctx.lineJoin = "round", ctx.lineWidth = Math.max(3, .17 * b), 
+                    ctx.strokeStyle = "#D0312D", ctx.beginPath(), ctx.moveTo(.14 * b, .52 * b), ctx.lineTo(.42 * b, .8 * b), 
+                    ctx.lineTo(.94 * b, .1 * b), ctx.stroke(), ctx.restore();
+                }(ctx, bx, by, b, isNow ? 1.6 - .6 * pop : 1);
+            }
+            const nameText = yumChaDishName(d);
+            ctx.textAlign = "left", ctx.fillStyle = tick ? "#8B8072" : "#3A2A12", ctx.font = "800 " + Math.round(Math.min(.98 * f, .52 * cellH)) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
+            ctx.fillText(nameText, bx + b + .4 * f, y + .53 * cellH, Math.max(10, cellW - b - 1.5 * f));
+        }), wide || (ctx.textAlign = "center", ctx.fillStyle = "#B3261E", ctx.font = "900 " + Math.round(.95 * f) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
+        ctx.fillText(leftText, s.x + s.w / 2, s.y + s.h - .52 * footH, s.w - f)), ctx.restore();
     }
     const bowlingStrike = {
         phase: "idle",
@@ -2570,6 +2772,42 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function isSupermarketTheme() {
         return isShoulderFlexionLevel() && "supermarket" === state.theme;
     }
+    function isShop5Game() {
+        return "5" === state.level && "supermarket" === state.theme && !0;
+    }
+    function shop5Flip() {
+        return isShop5Game() && affectedSideSign() < 0;
+    }
+    const shop5 = {
+        carrying: !1,
+        stepIdx: -1,
+        pct: 0,
+        dropFrom: null,
+        placed: 0,
+        lastAt: null,
+        backs: 0,
+        onDst: !1,
+        pts: null,
+        realAt: 0
+    }, SHOP5_REAL_PROPS = {
+        octopus: 1,
+        givebag: 1,
+        takebag: 1
+    };
+    function shop5RealProp(st) {
+        return !(!st || "rep" !== st.kind || !SHOP5_REAL_PROPS[st.action]);
+    }
+    const SHOP5_ITEM_EN = {
+        apple: "an apple",
+        orange: "an orange",
+        soysauce: "the soy sauce",
+        milk: "the milk",
+        choysum: "the choy sum",
+        eggs: "the eggs",
+        rice: "the rice",
+        fish: "the fish",
+        toiletpaper: "the toilet paper"
+    };
     function shopListSizeKey() {
         return SHOP_LIST_SIZES[state.shopListSize] ? state.shopListSize : "medium";
     }
@@ -2698,6 +2936,26 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             text: "全部收好晒！好叻呀！",
             ms: 3200,
             end: !0
+        }), isShop5Game() && steps.forEach(st => {
+            if ("rep" === st.kind) {
+                const t = function(s) {
+                    const it = SHOP_ITEMS[s.item] || {}, name = it.label || "", one = "一" + (it.unit || "件") + name, en = SHOP5_ITEM_EN[s.item] || "it", t = (pick, place, pickEn, placeEn) => ({
+                        pick: pick,
+                        place: place,
+                        pickEn: pickEn,
+                        placeEn: placeEn,
+                        say: place ? pick + "，" + place : pick,
+                        sayEn: placeEn ? pickEn + ", then " + placeEn.charAt(0).toLowerCase() + placeEn.slice(1) : pickEn
+                    });
+                    if ("cart" === s.action) {
+                        const c = t("攞架購物車", "打開隻手", "Take a trolley", "Open your hand");
+                        return c.say = "揸拳頭攞架購物車，再打開隻手", c.sayEn = "Make a fist to take a trolley, then open your hand", 
+                        c;
+                    }
+                    return "take" === s.action ? t("攞" + one, "放入購物車", "Pick up " + en, "Put it into the trolley") : "unload" === s.action ? t("攞起" + name, "放上收銀枱", "Pick up " + en, "Put it on the counter") : "octopus" === s.action ? t("攞起八達通", "拍落讀卡器", "Pick up the Octopus card", "Tap it on the reader") : "givebag" === s.action ? t("攞起環保袋", "遞畀收銀員", "Pick up the shopping bag", "Hand it to the cashier") : "takebag" === s.action ? t("攞返環保袋", "", "Take the shopping bag back", "") : "shelve" === s.action ? t("攞起" + name, it.cold ? "放入雪櫃" : "放上櫃", "Pick up " + en, it.cold ? "Put it into the fridge" : "Put it into the cupboard") : null;
+                }(st);
+                t && (st.t5 = t, st.text = t.say);
+            }
         }), steps;
     }
     function resetSupermarketStory() {
@@ -2726,6 +2984,31 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function shopGoToStep(i) {
         shopStory.idx = Math.min(i, shopStory.steps.length - 1), shopStory.stepStartedMs = nowMs();
+    }
+    function startSupermarketAction() {
+        if (!shopStory.active || "idle" !== shopStory.anim.phase) return;
+        let s = shopCurrentStep();
+        if (!s || "rep" !== s.kind) {
+            const next = function() {
+                for (let i = shopStory.idx; i < shopStory.steps.length; i++) if ("rep" === shopStory.steps[i].kind) return shopStory.steps[i];
+                return null;
+            }();
+            if (!next) return;
+            shopGoToStep(shopStory.steps.indexOf(next)), s = next;
+        }
+        shopStory.anim = {
+            phase: "fly",
+            startedMs: nowMs(),
+            step: s
+        }, shopStory.rewardMs = Math.max(SHOULDER_REWARD_MIN_MS, 1300 + function(fromIdx) {
+            let ms = 0;
+            for (let i = fromIdx; i < shopStory.steps.length; i++) {
+                const s = shopStory.steps[i];
+                if ("rep" === s.kind) break;
+                ms += s.ms || 0;
+            }
+            return ms;
+        }(shopStory.idx + 1)), playShopDing();
     }
     function playShopDing() {
         try {
@@ -3024,24 +3307,65 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             if (cur && "rep" === cur.kind && shopStory.spokenIdx !== shopStory.idx && "idle" === shopStory.anim.phase) {
                 shopStory.spokenIdx = shopStory.idx;
                 try {
-                    stepSay(storySay(cur.text));
+                    stepSay(cur.t5 ? dealText(cur.t5.say, cur.t5.sayEn) : storySay(cur.text));
                 } catch (e) {}
             }
         }();
-        const g = shopGeometry(cw, ch), step = shopStory.anim.step || shopCurrentStep(), scene = step ? step.scene : "entrance", anim = shopStory.anim, animP = "fly" === anim.phase ? clamp01((nowMs() - anim.startedMs) / 850) : 0, progress = "fly" === anim.phase ? 1 : clamp01(Number(shoulderFlexionState.progress) || 0);
+        const c5 = isShop5Game(), g = shopGeometry(cw, ch, c5);
+        c5 && (g.bagY = .8 * ch, g.laneBottom = .82 * ch);
+        const step = shopStory.anim.step || shopCurrentStep(), scene = step ? step.scene : "entrance", anim = shopStory.anim, animP = "fly" === anim.phase ? clamp01((nowMs() - anim.startedMs) / 850) : 0, progress = "fly" === anim.phase ? 1 : c5 ? 0 : clamp01(Number(shoulderFlexionState.progress) || 0), carry5 = c5 && shop5.carrying && "fly" !== anim.phase && !!step && "rep" === step.kind, glow = (x, y, r) => {
+            c5 || drawShopGlow(ctx, x, y, r);
+        }, armMarker = (x, y) => {
+            c5 || drawShopArmMarker(ctx, g, x, y, progress);
+        }, main5 = () => c5 ? function(step, placing) {
+            const t = step && step.t5;
+            return t ? placing && t.place ? dealText(t.place, t.placeEn) : dealText(t.pick, t.pickEn) : step ? step.text : "";
+        }(step, carry5 || "fly" === anim.phase) : step.text, pts5 = (src, dst) => {
+            c5 && step && "rep" === step.kind && "fly" !== anim.phase && (shop5.pts = {
+                idx: shopStory.idx,
+                src: src,
+                dst: dst
+            }, drawLaundryPegTarget(ctx, {
+                m: Math.min(cw, ch)
+            }, carry5 && dst ? dst : src));
+        }, at5 = (fallback, size) => {
+            let p = level6HeldDrawPoint();
+            return p ? shop5.lastAt = {
+                x: p.x,
+                y: p.y
+            } : p = shop5.lastAt, p && shop5Flip() && (p = {
+                x: cw - p.x,
+                y: p.y
+            }), p ? {
+                x: p.x,
+                y: p.y + .38 * (size || 0)
+            } : fallback;
+        }, cashBanner = (text, sub) => {
+            if (!c5) return drawShopBanner(ctx, cw, g, text);
+            ctx.save(), g.portrait ? ctx.translate(0, .36 * ch - g.bannerY) : ctx.translate(.27 * -cw, 0);
+            try {
+                drawShopBanner(ctx, cw, g, text);
+            } finally {
+                ctx.restore();
+            }
+        }, from5 = def => c5 && shop5.dropFrom ? shop5.dropFrom : def;
         if (ctx.save(), ctx.rect(0, 0, cw, ch), ctx.clip(), drawShopBgCover(ctx, "cashier" === scene ? imgShopCashierBg : "home" === scene || "done" === scene ? imgShopHomeBg : imgShopAisleBg, cw, ch, "#e8e3d6", "cashier" === scene), 
         step && step.kind, "entrance" !== scene && "list" !== scene && "walk_cashier" !== scene && "leave" !== scene && "done" !== scene || (ctx.fillStyle = "rgba(0,0,0,0.28)", 
         ctx.fillRect(0, 0, cw, ch)), "entrance" === scene) drawShopBanner(ctx, cw, g, step ? step.text : "行入超市", step && step.sub); else if ("list" === scene) drawShopBanner(ctx, cw, g, step.text), 
         drawShopListCard(ctx, cw, ch, g, "購物單"); else if ("cart" === scene) {
-            drawShopBanner(ctx, cw, g, step.text);
+            drawShopBanner(ctx, cw, g, main5());
             const bc = g.bigCart, target = {
                 x: bc.x,
                 y: bc.y - .05 * bc.w
             };
-            drawShopGlow(ctx, target.x, target.y, .46 * bc.w), drawShopImgFit(ctx, imgShopCart, bc.x, bc.y, bc.w * ("fly" === anim.phase ? 1 + .06 * Math.sin(animP * Math.PI) : 1), 1.2 * bc.w), 
-            "fly" !== anim.phase && drawShopArmMarker(ctx, g, bc.x - .29 * bc.w, bc.y - .16 * bc.w, progress);
+            glow(target.x, target.y, .46 * bc.w), drawShopImgFit(ctx, imgShopCart, bc.x, bc.y, bc.w * ("fly" === anim.phase ? 1 + .06 * Math.sin(animP * Math.PI) : 1), 1.2 * bc.w), 
+            pts5({
+                x: target.x,
+                y: target.y,
+                r: .3 * bc.w
+            }, null), "fly" !== anim.phase && armMarker(bc.x - .29 * bc.w, bc.y - .16 * bc.w);
         } else if ("aisle" === scene) {
-            const itemId = step.item, line = (SHOP_ITEMS[itemId], shopStory.list.find(l => l.id === itemId)), remaining = line ? Math.max(0, line.need - line.got - ("fly" === anim.phase && anim.step && anim.step.item === itemId ? 1 : 0)) : 0, sx = cw / 2 - g.shelfW / 2, sy = g.shelfY;
+            const itemId = step.item, line = (SHOP_ITEMS[itemId], shopStory.list.find(l => l.id === itemId)), remaining = line ? Math.max(0, line.need - line.got - ("fly" === anim.phase && anim.step && anim.step.item === itemId || carry5 ? 1 : 0)) : 0, sx = cw / 2 - g.shelfW / 2, sy = g.shelfY;
             ctx.save(), ctx.fillStyle = "rgba(0,0,0,0.18)", ctx.fillRect(sx + 6, sy + g.shelfH + 4, g.shelfW, 10), 
             ctx.fillStyle = "#c9a46a", ctx.fillRect(sx, sy, g.shelfW, g.shelfH), ctx.fillStyle = "#8d6a3a", 
             ctx.fillRect(sx, sy + g.shelfH - 4, g.shelfW, 4), ctx.restore();
@@ -3087,14 +3411,26 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 drawShopImgFit(ctx, shopItemImg(itemId), q.x, q.y, q.s, q.s);
             }
             const targetSlot = layout.items[layout.items.length - 1], drawTop = () => drawShopImgFit(ctx, shopItemImg(itemId), targetSlot.x, targetSlot.y, targetSlot.s, targetSlot.s);
-            if (step.walk ? (drawTop(), drawShopBanner(ctx, cw, g, step.text)) : (drawShopBanner(ctx, cw, g, step.text, line && (line.got, 
-            line.need)), "fly" !== anim.phase && remaining > 0 && drawShopGlow(ctx, targetSlot.x, targetSlot.y, .72 * targetSlot.s), 
-            drawTop(), "fly" !== anim.phase && remaining > 0 && drawShopArmMarker(ctx, g, targetSlot.x, targetSlot.y + .55 * targetSlot.s, progress)), 
-            drawShopCartWithItems(ctx, g, shopStory.cart), "fly" === anim.phase && "take" === anim.step.action) {
-                const p = shopFlyPos({
+            if (step.walk ? (drawTop(), drawShopBanner(ctx, cw, g, step.text)) : (drawShopBanner(ctx, cw, g, main5(), line && (line.got, 
+            line.need)), "fly" !== anim.phase && remaining > 0 && glow(targetSlot.x, targetSlot.y, .72 * targetSlot.s), 
+            drawTop(), "fly" !== anim.phase && remaining > 0 && armMarker(targetSlot.x, targetSlot.y + .55 * targetSlot.s)), 
+            drawShopCartWithItems(ctx, g, shopStory.cart), c5 && !step.walk && (pts5({
+                x: targetSlot.x,
+                y: targetSlot.y,
+                r: .5 * targetSlot.s
+            }, {
+                x: g.cartX - .05 * g.cartW,
+                y: g.cartY - .25 * g.cartW,
+                r: .3 * g.cartW
+            }), carry5)) {
+                const p = at5(targetSlot, targetSlot.s);
+                drawShopImgFit(ctx, shopItemImg(itemId), p.x, p.y, targetSlot.s, targetSlot.s);
+            }
+            if ("fly" === anim.phase && "take" === anim.step.action) {
+                const p = shopFlyPos(from5({
                     x: targetSlot.x,
                     y: targetSlot.y
-                }, {
+                }), {
                     x: g.cartX - .05 * g.cartW,
                     y: g.cartY - .25 * g.cartW
                 }, animP);
@@ -3131,39 +3467,91 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 x: g.bagX,
                 y: g.bagY
             };
-            "rep" === step.kind ? drawShopBanner(ctx, cw, g, step.text, shopStory.cart.length) : drawShopBanner(ctx, cw, g, step.text), 
-            (shopStory.cart.length || "fly" === anim.phase && "unload" === anim.step.action) && drawShopCartWithItems(ctx, g2, shopStory.cart);
-            const bagFlying = "fly" === anim.phase && ("givebag" === anim.step.action || "takebag" === anim.step.action);
-            if (step.packing || bagFlying || shopStory.bagGiven && !bagAtCounter || drawShopImgFit(ctx, imgShopEcobag, bagPos.x, bagPos.y, g.bagW, 1.1 * g.bagW), 
+            "rep" === step.kind ? cashBanner(main5(), shopStory.cart.length) : cashBanner(step.text);
+            let cartShown = shopStory.cart;
+            if (carry5 && "unload" === step.action) {
+                const i = cartShown.indexOf(step.item);
+                i >= 0 && (cartShown = cartShown.slice(), cartShown.splice(i, 1));
+            }
+            (shopStory.cart.length || "fly" === anim.phase && "unload" === anim.step.action) && drawShopCartWithItems(ctx, g2, cartShown);
+            const bagFlying = "fly" === anim.phase && ("givebag" === anim.step.action || "takebag" === anim.step.action), bagInHand = carry5 && "givebag" === step.action;
+            if (step.packing || bagFlying || bagInHand || shopStory.bagGiven && !bagAtCounter || drawShopImgFit(ctx, imgShopEcobag, bagPos.x, bagPos.y, g.bagW, 1.1 * g.bagW), 
             step.packing) {
                 const pp = clamp01((nowMs() - shopStory.stepStartedMs) / step.ms);
                 drawShopImgFit(ctx, imgShopEcobag, bagOnCounter.x, bagOnCounter.y - 8 * Math.abs(Math.sin(pp * Math.PI * 3)), g.bagW, 1.1 * g.bagW);
             }
             if ("rep" === step.kind && "fly" !== anim.phase) {
                 let target;
-                "unload" === step.action ? (target = {
+                if ("unload" === step.action ? (target = {
                     x: counterPos(shopStory.counter.length).x,
                     y: g.counterY
-                }, drawShopGlow(ctx, target.x, target.y, .7 * cs)) : "octopus" === step.action ? (target = {
+                }, glow(target.x, target.y, .7 * cs)) : "octopus" === step.action ? (target = {
                     x: g.readerX,
                     y: g.readerY
-                }, drawShopGlow(ctx, target.x, target.y, .5 * g.itemSize), drawShopImgFit(ctx, imgShopOctopus, g.laneX, g.laneBottom - .6 * g.itemSize, .9 * g.itemSize, .9 * g.itemSize)) : "givebag" === step.action ? (target = bagOnCounter, 
-                drawShopGlow(ctx, target.x, target.y, .5 * g.bagW)) : "takebag" === step.action && (target = bagOnCounter, 
-                drawShopGlow(ctx, target.x, target.y, .55 * g.bagW)), target && drawShopArmMarker(ctx, g, target.x, target.y + ("unload" === step.action ? .5 * cs : .4 * g.itemSize), progress);
+                }, glow(target.x, target.y, .5 * g.itemSize), carry5 || drawShopImgFit(ctx, imgShopOctopus, g.laneX, g.laneBottom - .6 * g.itemSize, .9 * g.itemSize, .9 * g.itemSize)) : "givebag" === step.action ? (target = bagOnCounter, 
+                glow(target.x, target.y, .5 * g.bagW)) : "takebag" === step.action && (target = bagOnCounter, 
+                glow(target.x, target.y, .55 * g.bagW)), target && armMarker(target.x, target.y + ("unload" === step.action ? .5 * cs : .4 * g.itemSize)), 
+                c5 && target) if ("unload" === step.action) {
+                    const src = {
+                        x: g2.cartX,
+                        y: g2.cartY - .2 * g2.cartW,
+                        r: .32 * g2.cartW
+                    };
+                    if (pts5(src, {
+                        x: target.x,
+                        y: target.y,
+                        r: .6 * cs
+                    }), carry5) {
+                        const p = at5(src, cs);
+                        drawShopImgFit(ctx, shopItemImg(step.item), p.x, p.y, cs, cs);
+                    }
+                } else if ("octopus" === step.action) {
+                    const src = {
+                        x: g.laneX,
+                        y: g.laneBottom - .6 * g.itemSize,
+                        r: .45 * g.itemSize
+                    };
+                    if (pts5(src, {
+                        x: target.x,
+                        y: target.y,
+                        r: .5 * g.itemSize
+                    }), carry5) {
+                        const p = at5(src, .9 * g.itemSize);
+                        drawShopImgFit(ctx, imgShopOctopus, p.x, p.y, .9 * g.itemSize, .9 * g.itemSize);
+                    }
+                } else if ("givebag" === step.action) {
+                    const src = {
+                        x: g.bagX,
+                        y: g.bagY - .22 * g.bagW,
+                        r: .5 * g.bagW
+                    };
+                    if (pts5(src, {
+                        x: target.x,
+                        y: target.y,
+                        r: .5 * g.bagW
+                    }), carry5) {
+                        const p = at5(src, g.bagW);
+                        drawShopImgFit(ctx, imgShopEcobag, p.x, p.y, g.bagW, 1.1 * g.bagW);
+                    }
+                } else "takebag" === step.action && pts5({
+                    x: target.x,
+                    y: target.y,
+                    r: .5 * g.bagW
+                }, null);
             }
             if ("fly" === anim.phase) {
                 const a = anim.step;
                 if ("unload" === a.action) {
-                    const p = shopFlyPos({
+                    const p = shopFlyPos(from5({
                         x: g2.cartX,
                         y: g2.cartY - .25 * g.cartW
-                    }, counterPos(shopStory.counter.length), animP);
+                    }), counterPos(shopStory.counter.length), animP);
                     drawShopImgFit(ctx, shopItemImg(a.item), p.x, p.y, cs, cs);
                 } else if ("octopus" === a.action) {
-                    const p = shopFlyPos({
+                    const p = shopFlyPos(from5({
                         x: g.laneX,
                         y: g.laneBottom - .6 * g.itemSize
-                    }, {
+                    }), {
                         x: g.readerX,
                         y: g.readerY - .1 * g.itemSize
                     }, animP);
@@ -3172,10 +3560,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     ctx.textAlign = "center", ctx.fillText("嘟！", g.readerX, g.readerY - .45 * g.itemSize), 
                     ctx.restore());
                 } else if ("givebag" === a.action) {
-                    const p = shopFlyPos({
+                    const p = shopFlyPos(from5({
                         x: g.bagX,
                         y: g.bagY
-                    }, bagOnCounter, animP);
+                    }), bagOnCounter, animP);
                     drawShopImgFit(ctx, imgShopEcobag, p.x, p.y, g.bagW, 1.1 * g.bagW);
                 } else if ("takebag" === a.action) {
                     const p = shopFlyPos(bagOnCounter, {
@@ -3270,16 +3658,30 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     x: slot.x,
                     y: slot.base - slot.size / 2
                 };
-                if (drawLaundryBanner(ctx, cw, hb, cur.text, shopStory.bagged.length, H.banner), 
+                if (drawLaundryBanner(ctx, cw, hb, c5 ? main5() : cur.text, shopStory.bagged.length, H.banner), 
                 drawShopImgFit(ctx, imgShopEcobag, g.laneX, ch * (g.portrait ? .82 : .8), 1.1 * g.bagW, 1.2 * g.bagW), 
                 a) {
-                    const p = shopFlyPos({
+                    const p = shopFlyPos(from5({
                         x: g.laneX,
                         y: ch * (g.portrait ? .72 : .68)
-                    }, target, animP), sz = .8 * g.itemSize - (.8 * g.itemSize - slot.size) * animP;
+                    }), target, animP), sz = .8 * g.itemSize - (.8 * g.itemSize - slot.size) * animP;
                     drawShopImgSink(ctx, shopItemImg(a.item), p.x, p.y, sz, sz, animP, !1);
-                } else drawShopGlow(ctx, target.x, target.y, .75 * slot.size), drawShopImgFit(ctx, shopItemImg(cur.item), g.laneX, ch * (g.portrait ? .72 : .68), .8 * g.itemSize, .8 * g.itemSize), 
-                drawShopArmMarker(ctx, g, target.x, target.y + .5 * slot.size, progress);
+                } else {
+                    glow(target.x, target.y, .75 * slot.size);
+                    const src = {
+                        x: g.laneX,
+                        y: ch * (g.portrait ? .72 : .68),
+                        r: .4 * g.itemSize
+                    };
+                    pts5(src, {
+                        x: target.x,
+                        y: target.y,
+                        r: Math.max(.75 * slot.size, .08 * Math.min(cw, ch))
+                    });
+                    const p = carry5 ? at5(src, .8 * g.itemSize) : src;
+                    drawShopImgFit(ctx, shopItemImg(cur.item), p.x, p.y, .8 * g.itemSize, .8 * g.itemSize), 
+                    armMarker(target.x, target.y + .5 * slot.size);
+                }
             } else drawLaundryBanner(ctx, cw, hb, step.text, shopStory.shelved.length, H.banner);
         }
         ctx.restore();
@@ -3753,8 +4155,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const want = xmas5WantedItem();
         if (!want || !item || item.xmasKey !== want.key) return !1;
         const L = xmas5Layout(), vr = item.visualR || item.r;
-        if (!xmas5InZone(L, want, item.x, item.y, vr)) return !1;
-        xmas5Settle(L, want, item.x, item.y);
+        if (xmas5InZone(L, want, item.x, item.y, vr)) xmas5Settle(L, want, item.x, item.y); else {
+            if (!(isXmas6Game() && level6ReleaseAnywhere() && level6MovedToward(item))) return !1;
+            xmas5Settle(L, want, null, null);
+        }
         const shown = xmas5ShownPoint(item);
         return startXmasAction(!1, {
             x: shown.x,
@@ -6014,13 +6418,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if (pegPts && !fly) {
             const t = pegCarry ? pegPts.dst : pegPts.src;
             pegCarry && pegPts.dst && drawLaundryPath(ctx, pegPts.src, pegPts.dst, .5 * arcOf(pegPts.src, pegPts.dst)), 
-            t && function(ctx, L, t) {
-                const pulse = .5 + .5 * Math.sin(nowMs() / 190), r = t.r * (1.02 + .08 * pulse);
-                ctx.save(), ctx.beginPath(), ctx.arc(t.x, t.y, r, 0, 2 * Math.PI), ctx.fillStyle = "rgba(255,226,122," + (.16 + .16 * pulse) + ")", 
-                ctx.fill(), ctx.setLineDash([ .03 * L.m, .018 * L.m ]), ctx.lineWidth = Math.max(6, .011 * L.m), 
-                ctx.strokeStyle = "rgba(255,255,255,0.95)", ctx.stroke(), ctx.lineWidth = Math.max(3.5, .0065 * L.m), 
-                ctx.strokeStyle = "#E07B39", ctx.stroke(), ctx.restore();
-            }(ctx, L, t);
+            t && drawLaundryPegTarget(ctx, L, t);
         }
         drawLaundryStageStrip(ctx, cw, L, step.stage, "wash" === step.scene ? L.washStrip : null), 
         drawLaundryBanner(ctx, cw, g, main, 0, "wash" === step.scene ? L.washBanner : "room" === step.scene ? L.roomBanner : null), 
@@ -6144,6 +6542,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function laundryPegDstReach(L, dst) {
         return dst.r + .06 * L.m;
+    }
+    function drawLaundryPegTarget(ctx, L, t) {
+        const pulse = .5 + .5 * Math.sin(nowMs() / 190), r = t.r * (1.02 + .08 * pulse);
+        ctx.save(), ctx.beginPath(), ctx.arc(t.x, t.y, r, 0, 2 * Math.PI), ctx.fillStyle = "rgba(255,226,122," + (.16 + .16 * pulse) + ")", 
+        ctx.fill(), ctx.setLineDash([ .03 * L.m, .018 * L.m ]), ctx.lineWidth = Math.max(6, .011 * L.m), 
+        ctx.strokeStyle = "rgba(255,255,255,0.95)", ctx.stroke(), ctx.lineWidth = Math.max(3.5, .0065 * L.m), 
+        ctx.strokeStyle = "#E07B39", ctx.stroke(), ctx.restore();
     }
     function laundryPegPlace(from) {
         const s = laundryCurrentStep();
@@ -7206,80 +7611,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if (isXmasTreeTheme()) return void drawXmasScene(ctx, cw, ch);
         if (isYumChaTheme()) return void function(ctx, cw, ch) {
             ensureYumChaTable();
-            const g = function(cw, ch) {
-                const portrait = ch > cw, cssScale = cw / Math.max(1, gameCanvas.clientWidth || cw), cssW = cw / cssScale, cssH = ch / cssScale, phone = portrait && cssW <= 600, top = (portrait ? 176 : 84) * cssScale, pad = 16 * cssScale, font = Math.round(Math.max(15 * cssScale, .042 * Math.min(cw, ch)));
-                let sheet, sw = cw, sceneBottom = ch - .4 * pad;
-                if (phone) {
-                    const pipW = (Math.min(.4 * cssW, 168) + 22) * cssScale, pipH = (Math.min(.25 * cssH, 210) + 22) * cssScale;
-                    sheet = {
-                        x: .5 * pad,
-                        y: ch - pipH - .4 * pad,
-                        w: cw - pipW - .5 * pad,
-                        h: pipH,
-                        cols: 1,
-                        rows: 6
-                    }, sceneBottom = sheet.y - .5 * pad;
-                } else if (portrait) {
-                    const sheetH = Math.min(.2 * ch, 236 * cssScale);
-                    sheet = {
-                        x: .6 * pad,
-                        y: ch - sheetH - .5 * pad,
-                        w: cw - 1.2 * pad,
-                        h: sheetH,
-                        cols: 3,
-                        rows: 2
-                    }, sceneBottom = sheet.y - .5 * pad;
-                } else {
-                    const sheetW = Math.max(7.2 * font, Math.min(.25 * cw, 10.5 * font));
-                    sheet = {
-                        x: cw - sheetW - pad,
-                        y: top + .2 * pad,
-                        w: sheetW,
-                        h: ch - top - 1.2 * pad,
-                        cols: 1,
-                        rows: 6
-                    }, sw = sheet.x - .6 * pad;
-                }
-                const scx = 0 + sw / 2, sh = sceneBottom - top, plateH = 1.9 * font, n = YUM_CHA_FAMILY.length, slotW = .92 * sw / n, fh = Math.max(30, Math.min(.36 * sh, .95 * slotW / .76)), tableTop = top + plateH + .88 * fh, ds = Math.max(20, Math.min(.6 * slotW, .52 * fh)), tableRx = .8 * sw, tableRy = Math.max(40, .92 * (ch - tableTop)), tableCy = tableTop + tableRy, edgeY = x => tableCy - tableRy * Math.sqrt(Math.max(0, 1 - Math.pow((x - scx) / tableRx, 2))), memberX = i => 0 + .04 * sw + slotW * (i + .5);
-                let spotMax = tableTop;
-                for (let i = 0; i < n; i++) spotMax = Math.max(spotMax, edgeY(memberX(i)) + .6 * ds);
-                const bigTop = spotMax + .5 * ds + .2 * pad, bigH = Math.max(40, Math.min(sceneBottom - bigTop - .2 * pad, .46 * sw * .92)), bigW = bigH / .92, bigX = scx, bigY = sceneBottom - .2 * pad - bigH / 2, members = [];
-                for (let i = 0; i < n; i++) {
-                    const x = memberX(i), e = edgeY(x);
-                    members.push({
-                        x: x,
-                        bottom: e + .08 * fh,
-                        h: fh,
-                        spotY: e + .5 * ds
-                    });
-                }
-                return {
-                    portrait: portrait,
-                    cssScale: cssScale,
-                    top: top,
-                    pad: pad,
-                    font: font,
-                    sheet: sheet,
-                    sx: 0,
-                    sw: sw,
-                    scx: scx,
-                    sh: sh,
-                    sceneBottom: sceneBottom,
-                    plateH: plateH,
-                    slotW: slotW,
-                    fh: fh,
-                    tableTop: tableTop,
-                    ds: ds,
-                    tableRx: tableRx,
-                    tableRy: tableRy,
-                    tableCy: tableCy,
-                    bigW: bigW,
-                    bigH: bigH,
-                    bigX: bigX,
-                    bigY: bigY,
-                    members: members
-                };
-            }(cw, ch), a = yumCha.anim, now = nowMs(), active = "idle" !== a.phase, t = active ? now - a.startedMs : 0;
+            const g = yumChaGeometry(cw, ch), a = yumCha.anim, now = nowMs(), active = "idle" !== a.phase, t = active ? now - a.startedMs : 0;
             !function(g, cw, ch, t) {
                 const a = yumCha.anim;
                 "idle" !== a.phase && (a.stage < 1 && (a.stage = 1, playDealClack()), a.stage < 2 && t >= 147 && (a.stage = 2, 
@@ -7300,18 +7632,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             }(g, 0, 0, t);
             const dish = active ? yumCha.table[a.slot] : null, billing = active && a.done && t >= 2500, fontFace = 'px "PingFang TC","Noto Sans TC",sans-serif';
             ctx.save(), ctx.beginPath(), ctx.rect(0, 0, cw, ch), ctx.clip(), ctx.imageSmoothingEnabled = !0, 
-            ctx.imageSmoothingQuality = "high", function(ctx, cw, ch, g) {
-                const wallH = g.tableTop + .1 * g.fh, wall = ctx.createLinearGradient(0, 0, 0, wallH);
-                if (wall.addColorStop(0, "#F4E6C8"), wall.addColorStop(1, "#E6CFA4"), ctx.fillStyle = wall, 
-                ctx.fillRect(0, 0, cw, wallH), imgTeahouseBg.complete && imgTeahouseBg.naturalWidth > 0) {
-                    const iw = imgTeahouseBg.naturalWidth, srcH = .235 * imgTeahouseBg.naturalHeight, sc = Math.max(cw / iw, wallH / srcH), dw = iw * sc, dh = srcH * sc;
-                    ctx.drawImage(imgTeahouseBg, 0, 0, iw, srcH, (cw - dw) / 2, wallH - dh, dw, dh);
-                }
-                ctx.fillStyle = "rgba(60,30,10,0.10)", ctx.fillRect(0, 0, cw, wallH);
-                const floor = ctx.createLinearGradient(0, wallH, 0, ch);
-                floor.addColorStop(0, "#7C2F25"), floor.addColorStop(1, "#4F1D17"), ctx.fillStyle = floor, 
-                ctx.fillRect(0, wallH, cw, ch - wallH);
-            }(ctx, cw, ch, g), YUM_CHA_FAMILY.forEach((f, i) => {
+            ctx.imageSmoothingQuality = "high", drawYumChaRoom(ctx, cw, ch, g), YUM_CHA_FAMILY.forEach((f, i) => {
                 const m = g.members[i];
                 let hop = 0;
                 if (billing) hop = Math.abs(Math.sin((t - 2500) / 240 + .8 * i)) * m.h * .05; else if (active && a.member === i && t >= 1700) {
@@ -7322,19 +7643,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     const im = yumChaImage(f.file), w = m.h * im.naturalWidth / im.naturalHeight;
                     ctx.drawImage(im, m.x - w / 2, m.bottom - m.h - hop, w, m.h);
                 }
-            }), function(ctx, cw, ch, g) {
-                const rx = g.tableRx, ry = g.tableRy, cy = g.tableCy;
-                ctx.save(), ctx.fillStyle = "rgba(0,0,0,0.22)", ctx.beginPath(), ctx.ellipse(g.scx, cy + .5 * g.pad, 1.02 * rx, ry, 0, 0, 2 * Math.PI), 
-                ctx.fill();
-                const cloth = ctx.createLinearGradient(0, g.tableTop, 0, ch);
-                cloth.addColorStop(0, "#F3E6CF"), cloth.addColorStop(.25, "#FFF8EA"), cloth.addColorStop(1, "#F6EAD3"), 
-                ctx.fillStyle = cloth, ctx.beginPath(), ctx.ellipse(g.scx, cy, rx, ry, 0, 0, 2 * Math.PI), 
-                ctx.fill(), ctx.lineWidth = Math.max(2, .1 * g.font), ctx.strokeStyle = "rgba(176,142,92,0.55)", 
-                ctx.beginPath(), ctx.ellipse(g.scx, cy, rx, ry, 0, 0, 2 * Math.PI), ctx.stroke(), 
-                ctx.fillStyle = "rgba(190,214,214,0.30)", ctx.strokeStyle = "rgba(120,150,150,0.40)", 
-                ctx.beginPath(), ctx.ellipse(g.bigX, g.bigY + .1 * g.bigH, .78 * g.bigW, .52 * g.bigH, 0, 0, 2 * Math.PI), 
-                ctx.fill(), ctx.stroke(), ctx.restore();
-            }(ctx, 0, ch, g);
+            }), drawYumChaTable(ctx, 0, ch, g);
             const counts = YUM_CHA_FAMILY.map(() => 0);
             if (yumCha.delivered.forEach(d => {
                 const s = yumChaSpot(g, d.member, counts[d.member]++), dd = yumCha.table[d.slot];
@@ -7388,48 +7697,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             if (ctx.fillStyle = named || billing ? "rgba(179,38,30,0.95)" : "rgba(20,82,70,0.94)", 
             rrPath(ctx, g.scx - pw / 2, py, pw, ph, ph / 2), ctx.fill(), ctx.fillStyle = "#FFFFFF", 
             ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.font = "900 " + Math.round(g.font * (named || billing ? 1.14 : 1.02)) + fontFace, 
-            ctx.fillText(plateText, g.scx, py + .54 * ph, pw - g.font), function(ctx, g, t, active) {
-                const s = g.sheet, a = yumCha.anim, f = g.font, wide = s.cols > 1, headH = f * (wide ? 1.5 : g.portrait ? 1.45 : 1.8), footH = wide ? 0 : f * (g.portrait ? 1.3 : 1.5);
-                let ticked = 0;
-                yumCha.table.forEach((d, i) => {
-                    (yumCha.ticks[i] || active && a.slot === i && t >= 1700) && ticked++;
-                });
-                const left = Math.max(0, 6 - ticked), titleText = dealText("點心紙", "Order sheet"), tableText = dealText("第 " + yumCha.tableNo + " 枱", "Table " + yumCha.tableNo), leftText = left > 0 ? dealText("仲差 " + left + " 籠", left + " to go") : dealText("食齊喇！", "All served!");
-                ctx.save(), ctx.shadowColor = "rgba(0,0,0,0.35)", ctx.shadowBlur = .5 * f, ctx.shadowOffsetY = .12 * f, 
-                ctx.fillStyle = "#FFFDF4", rrPath(ctx, s.x, s.y, s.w, s.h, .45 * f), ctx.fill(), 
-                ctx.shadowColor = "transparent", ctx.shadowBlur = 0, ctx.shadowOffsetY = 0, ctx.save(), 
-                rrPath(ctx, s.x, s.y, s.w, s.h, .45 * f), ctx.clip(), ctx.fillStyle = "#B3261E", 
-                ctx.fillRect(s.x, s.y, s.w, headH), ctx.restore(), ctx.textBaseline = "middle", 
-                ctx.fillStyle = "#FFFFFF", ctx.font = "900 " + Math.round(.98 * f) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
-                ctx.textAlign = "left", ctx.fillText(titleText, s.x + .6 * f, s.y + .54 * headH, .42 * s.w), 
-                ctx.font = "800 " + Math.round(.82 * f) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
-                wide ? (ctx.textAlign = "center", ctx.fillText(tableText, s.x + .52 * s.w, s.y + .54 * headH, .24 * s.w), 
-                ctx.textAlign = "right", ctx.fillStyle = "#FFE27A", ctx.fillText(leftText, s.x + s.w - .6 * f, s.y + .54 * headH, .3 * s.w)) : (ctx.textAlign = "right", 
-                ctx.fillText(tableText, s.x + s.w - .6 * f, s.y + .54 * headH, .44 * s.w));
-                const gridY = s.y + headH, gridH = s.h - headH - footH, cellW = s.w / s.cols, cellH = gridH / s.rows;
-                yumCha.table.forEach((d, i) => {
-                    const col = i % s.cols, row = Math.floor(i / s.cols), x = s.x + col * cellW, y = gridY + row * cellH, isNow = active && a.slot === i, tick = yumCha.ticks[i] || isNow && t >= 1700;
-                    isNow && t >= 147 && !yumCha.ticks[i] && (ctx.fillStyle = "rgba(255,226,122,0.55)", 
-                    ctx.fillRect(x + .15 * f, y + .06 * cellH, cellW - .3 * f, .88 * cellH)), ctx.strokeStyle = "rgba(120,90,60,0.28)", 
-                    ctx.lineWidth = Math.max(1, .04 * f), ctx.beginPath(), ctx.moveTo(x + .4 * f, y + cellH), 
-                    ctx.lineTo(x + cellW - .4 * f, y + cellH), ctx.stroke();
-                    const b = Math.min(.62 * cellH, 1.25 * f), bx = x + .55 * f, by = y + (cellH - b) / 2;
-                    if (ctx.fillStyle = "#FFFFFF", ctx.strokeStyle = "#8A6A45", ctx.lineWidth = Math.max(2, .08 * f), 
-                    rrPath(ctx, bx, by, b, b, .16 * b), ctx.fill(), ctx.stroke(), tick) {
-                        const pop = isNow ? clamp01((t - 1700) / 200) : 1;
-                        !function(ctx, bx, by, b, scale) {
-                            ctx.save(), ctx.translate(bx + b / 2, by + b / 2), ctx.scale(scale, scale), ctx.translate(-b / 2, -b / 2), 
-                            ctx.lineCap = "round", ctx.lineJoin = "round", ctx.lineWidth = Math.max(3, .17 * b), 
-                            ctx.strokeStyle = "#D0312D", ctx.beginPath(), ctx.moveTo(.14 * b, .52 * b), ctx.lineTo(.42 * b, .8 * b), 
-                            ctx.lineTo(.94 * b, .1 * b), ctx.stroke(), ctx.restore();
-                        }(ctx, bx, by, b, isNow ? 1.6 - .6 * pop : 1);
-                    }
-                    const nameText = yumChaDishName(d);
-                    ctx.textAlign = "left", ctx.fillStyle = tick ? "#8B8072" : "#3A2A12", ctx.font = "800 " + Math.round(Math.min(.98 * f, .52 * cellH)) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
-                    ctx.fillText(nameText, bx + b + .4 * f, y + .53 * cellH, Math.max(10, cellW - b - 1.5 * f));
-                }), wide || (ctx.textAlign = "center", ctx.fillStyle = "#B3261E", ctx.font = "900 " + Math.round(.95 * f) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
-                ctx.fillText(leftText, s.x + s.w / 2, s.y + s.h - .52 * footH, s.w - f)), ctx.restore();
-            }(ctx, g, t, active), billing) {
+            ctx.fillText(plateText, g.scx, py + .54 * ph, pw - g.font), drawYumChaSheet(ctx, g, t, active), 
+            billing) {
                 const q = clamp01((t - 2500) / 260), sc = 1.7 - .7 * q, stampText = dealText("埋單", "PAID"), w = Math.min(.62 * g.sw, 8.5 * g.font), h = .46 * w;
                 ctx.save(), ctx.translate(g.scx, g.bigY - .05 * g.bigH), ctx.rotate(-.16), ctx.scale(sc, sc), 
                 ctx.globalAlpha = q, ctx.fillStyle = "rgba(255,253,244,0.90)", rrPath(ctx, -w / 2, -h / 2, w, h, .16 * h), 
@@ -7986,6 +8255,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             actionCue: "移手到着燈位置 → 捏住衣夾攞起 → 移到目的地 → 等一等自動放低"
         });
         if ("chopsticks" !== task.id) return task;
+        if (!0 === state.dimsumServe) return Object.assign({}, task, {
+            hint: "患手揸住真筷子。睇邊個想食乜，筷子尖指住嗰款點心等一等夾起，夾去佢度等一等放低",
+            actionCue: "筷子尖指住點心 → 等一等夾起 → 夾去想食嗰位 → 等一等放低"
+        });
         const basic = "complex" !== state.dimsumDifficulty;
         return Object.assign({}, task, {
             hint: basic ? "患手揸住真筷子。食指尖對準任何點心，停住夾起，再移到中央大碟停住放下" : "患手揸住真筷子。食指尖對準落單點心，停住夾起，再移到中央大碟停住放下"
@@ -8087,10 +8360,24 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
         });
     }
+    function renderDimsumServeSettings() {
+        const card = document.getElementById("dimsumServeCard");
+        if (!card) return;
+        const enabled = isDimsumServeChoice();
+        if (card.hidden = !enabled, !enabled) return;
+        const key = !0 === state.dimsumServe ? "teahouse" : "classic", six = "67" === state.level;
+        document.getElementById("preview-dimsum-serve").textContent = "teahouse" === key ? "茶樓" : "原本玩法", 
+        document.getElementById("dimsumServeClassicHint").textContent = six ? "用筷子夾點心，放去隻碟" : "攞起點心，放去同款蒸籠", 
+        document.getElementById("dimsumServeTeahouseHint").textContent = six ? "同屋企人飲茶：邊個想食，就用筷子夾畀邊個" : "同屋企人飲茶：邊個想食，就攞畀邊個；揸拳頭攞起，打開隻手放低", 
+        document.querySelectorAll("#dimsumServeOptions [data-dimsum-serve]").forEach(button => {
+            const selected = button.dataset.dimsumServe === key;
+            button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
+        });
+    }
     function renderDimsumDifficultySettings() {
         const card = document.getElementById("dimsumDifficultyCard");
         if (!card) return;
-        const enabled = isDimsumBowlGame();
+        const enabled = isDimsumBowlGame() && !isTeaServeGame();
         if (card.hidden = !enabled, !enabled) return;
         const basic = "complex" !== state.dimsumDifficulty;
         document.getElementById("preview-dimsum-difficulty").textContent = basic ? "基本" : "較複雜", 
@@ -8203,13 +8490,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             picker && (picker.hidden = !0);
         }(), function(level = state.level) {
             return function(level = state.level) {
-                return "2" === level ? [ "bilateral" ] : "67" === level ? xmasSeasonThemes([ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ], level) : "3" === level || "4" === level ? xmasSeasonThemes([ "bowlinglane", "basketball", "supermarket", "tsuenwan", "dimsum", "laundry", "cards", "mahjong" ], level) : "4" === level ? [ "dimsum", "wipewindow", "bowling", "mahjongwash", "buspay" ] : xmasSeasonThemes(THEME_ORDER.filter(id => themeAvailableForLevel(id, level)), level);
+                if ("2" === level) return [ "bilateral" ];
+                if ("67" === level) return xmasSeasonThemes([ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ], level);
+                if ("3" === level || "4" === level) return xmasSeasonThemes([ "bowlinglane", "basketball", "supermarket", "tsuenwan", "dimsum", "laundry", "cards", "mahjong" ], level);
+                if ("4" === level) return [ "dimsum", "wipewindow", "bowling", "mahjongwash", "buspay" ];
+                const list5 = THEME_ORDER.filter(id => themeAvailableForLevel(id, level));
+                return xmasSeasonThemes(list5.filter(id => "supermarket" !== id).concat(list5.filter(id => "supermarket" === id)), level);
             }(level);
         }().forEach(id => {
             const th = THEMES[id], btn = document.createElement("button");
             btn.className = "activity-card", btn.dataset.theme = id, btn.innerHTML = '<div class="ac-copy"><h3></h3><p class="ac-goal"></p></div><div class="ac-visual"><img loading="eager" decoding="async"></div>', 
             btn.querySelector("h3").textContent = themeShownTitle(th);
-            const yumChaCardOff = "dimsum" === th.id && "teahouse" !== state.dimsumSceneMode, goalText = isShoulderFlexionLevel() && th.shoulderGoal || th.goal, cardGoal = yumChaCardOff ? th.goal : "67" === state.level && th.level6Goal || goalText;
+            const yumChaCardOff = "dimsum" === th.id && "teahouse" !== state.dimsumSceneMode, goalText = isShoulderFlexionLevel() && th.shoulderGoal || "5" === state.level && th.level5Goal || th.goal, cardGoal = yumChaCardOff ? th.goal : "67" === state.level && th.level6Goal || goalText;
             btn.querySelector(".ac-goal").textContent = cardGoal;
             const img = btn.querySelector(".ac-visual img"), shoulderCover = isShoulderFlexionLevel() && !yumChaCardOff && th.shoulderThumbnail;
             img.src = shoulderCover ? th.shoulderThumbnail : th.thumbnail, img.alt = shoulderCover && th.shoulderThumbnailAlt || th.thumbnailAlt, 
@@ -8227,9 +8519,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const setupGuide = document.getElementById("cameraSetupGuide");
                 setupGuide && (setupGuide.textContent = "2" === state.level ? "相機：患側前斜約 45°；肩、肘、腕及桌面入鏡。" : "3" === state.level || "4" === state.level ? "相機：橫放，患側前斜約 30–45°；軀幹及全臂入鏡。" : "相機：患手及手指入鏡。"), 
                 renderShoulderExerciseModeSettings(), renderHandCheckSettings(), renderShoulderTargetSettings(), 
-                renderLaundryDifficultySettings(), renderLaundry5PlaySettings(), renderFridgeDifficultySettings(), 
-                renderCookSqueezeSettings(), renderDimsumDifficultySettings(), renderTimingSettings(), 
-                function() {
+                renderLaundryDifficultySettings(), renderLaundry5PlaySettings(), renderDimsumServeSettings(), 
+                renderFridgeDifficultySettings(), renderCookSqueezeSettings(), renderDimsumDifficultySettings(), 
+                renderTimingSettings(), function() {
                     const slot = document.getElementById("sceneOptionSlot");
                     if (!slot) return;
                     slot.innerHTML = "";
@@ -8244,15 +8536,20 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             renderSettingsTitle());
                         }), syncBar(), slot.appendChild(bar);
                     }
-                    if ("supermarket" === id && ("3" === state.level || "4" === state.level)) {
+                    if ("supermarket" === id && ("3" === state.level || "4" === state.level || isShop5Game())) {
                         const bar = document.createElement("div");
-                        bar.className = "dimsum-mode-bar", bar.dataset.shopListBar = "1", bar.innerHTML = '<span class="dm-label">購物單長度</span>' + Object.keys(SHOP_LIST_SIZES).map(k => '<button type="button" class="dm-btn" data-shop-list="' + k + '">' + SHOP_LIST_LABELS[k] + '<small style="display:block;font-weight:600;font-size:12px">約 ' + buildShopSteps(buildShopList(k)).filter(s => "rep" === s.kind).length + " 次抬手</small></button>").join("");
+                        bar.className = "dimsum-mode-bar", bar.dataset.shopListBar = "1", bar.innerHTML = '<span class="dm-label">購物單長度</span>' + Object.keys(SHOP_LIST_SIZES).map(k => '<button type="button" class="dm-btn" data-shop-list="' + k + '">' + SHOP_LIST_LABELS[k] + '<small style="display:block;font-weight:600;font-size:12px">約 ' + buildShopSteps(buildShopList(k)).filter(s => "rep" === s.kind).length + (isShop5Game() ? " 次攞放" : " 次抬手") + "</small></button>").join("");
                         const syncBar = () => bar.querySelectorAll(".dm-btn").forEach(b => b.classList.toggle("selected", b.dataset.shopList === shopListSizeKey()));
-                        bar.addEventListener("click", e => {
+                        if (bar.addEventListener("click", e => {
                             const b = e.target.closest("[data-shop-list]");
                             b && (e.stopPropagation(), SHOP_LIST_SIZES[b.dataset.shopList] && (state.shopListSize = b.dataset.shopList), 
                             syncBar());
-                        }), syncBar(), slot.appendChild(bar);
+                        }), syncBar(), slot.appendChild(bar), isShop5Game()) {
+                            const note = document.createElement("div");
+                            note.dataset.shop5RealNote = "1", note.style.cssText = "margin-top:6px;font-size:13px;font-weight:600;line-height:1.4;color:#5a4a36", 
+                            note.textContent = dealText("八達通同環保袋：可以畀病人揸住真嘅卡同袋。嗰幾下唔使揸拳頭，亦唔使打開手。", "Octopus card and shopping bag: the patient may hold a real card and bag. Those steps need no fist and no open hand."), 
+                            slot.appendChild(note);
+                        }
                     }
                     if ("laundry" === id && ("3" === state.level || "4" === state.level)) {
                         const bar = document.createElement("div");
@@ -8794,6 +9091,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const button = e.target.closest("[data-laundry5-play]");
         button && isLaundry5PlayChoice() && (state.laundry5Story = "story" === button.dataset.laundry5Play, 
         renderLaundry5PlaySettings());
+    }), document.getElementById("dimsumServeOptions").addEventListener("click", e => {
+        const button = e.target.closest("[data-dimsum-serve]");
+        button && isDimsumServeChoice() && (state.dimsumServe = "teahouse" === button.dataset.dimsumServe, 
+        state.dimsumServe && (state.dimsumDifficulty = "basic"), renderDimsumServeSettings(), 
+        renderDimsumDifficultySettings());
     }), document.getElementById("cookSqueezeOptions").addEventListener("click", e => {
         const button = e.target.closest("[data-cook-squeeze]");
         if (!button || "67" !== state.level || "cooking" !== state.level6Task) return;
@@ -8908,9 +9210,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
         if ("67" === state.level) {
             const task = state.level6Task;
-            return "cooking" === task ? [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ] : "chopsticks" === task ? "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ] : "peg" === task ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", "等一等，就放低" ];
+            return "cooking" === task ? [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ] : "chopsticks" === task ? isTeaServeGame() ? [ "睇邊個想食乜", "筷子尖指住點心，等一等", "夾去佢度，等一等" ] : "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ] : "peg" === task ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", "等一等，就放低" ];
         }
-        return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? isLaundryStory5Game() ? [ "揸拳頭，攞起件衫", "擺去着燈嗰度", "打開隻手，放低" ] : [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
+        return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? isLaundryStory5Game() ? [ "揸拳頭，攞起件衫", "擺去着燈嗰度", "打開隻手，放低" ] : [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "supermarket" === theme ? [ "揸拳頭，攞起貨品", "擺去着燈嗰度", "打開隻手，放低" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? isTeaServeGame() ? [ "睇邊個想食乜", "揸拳頭，攞起點心", "擺去佢度，打開隻手" ] : [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
     }
     function updateRulesForActivity() {
         const th = getTheme(), shoulderModeCue = shoulderExerciseModeAvailable() ? shoulderExerciseProfile().cue + " · " : "", actionCue = "2" === state.level ? "患臂桌面承托 → 由中線向患側外滑 → 返回中線" : "3" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 30°／40°／50°／60° 目標 → 返回 0°" : "4" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 60° 或以上目標 → 返回 0°" : "67" === state.level ? activeLevel67ToolProfile().actionCue : "張手 → 輕握 → 放手";
@@ -9060,16 +9362,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 resetBasketballShot(), resetTeahouseServe(), resetSupermarketStory(), resetDealTable(), 
                 photoCards.order = [], photoCards.pos = 0, photoCards.card = null, photoCards.shown = [ !1, !1, !1, !1 ], 
                 photoCards.pieceOrder = [], photoCards.revealed = 0, photoCards.collected = [], 
-                photoCards.stop = 0, photoCards.previewLift = null, resetPhotoCardAnim(), yumCha.bag = [], 
-                yumCha.bagPos = 0, yumCha.table = [], yumCha.order = [], yumCha.served = 0, yumCha.ticks = [], 
-                yumCha.delivered = [], yumCha.eaten = [], yumCha.bills = 0, yumCha.tableNo = 0, 
-                yumCha.previewLift = null, yumCha.arrivedMs = 0, resetYumChaAnim(), resetLaundryStory(), 
-                resetXmasStory(), dimsumOrderBannerRect = null, dimsumOrder = null, dimsumPlateContents = [], 
-                dimsumOrdersCompleted = 0, dimsumOrderCelebrateUntil = 0, dimsumOrderTimerId && (clearTimeout(dimsumOrderTimerId), 
-                dimsumOrderTimerId = null), laundryOrderBannerRect = null, laundryOrder = null, 
-                laundryRackContents = [], laundryOrdersCompleted = 0, laundryBatchesCompleted = 0, 
-                laundryOrderCelebrateUntil = 0, laundryLitRack = -1, laundryWrongRack = -1, laundryWrongUntil = 0, 
-                laundryWrongSpokenAt = -1 / 0, laundryOrderTimerId && (clearTimeout(laundryOrderTimerId), 
+                photoCards.stop = 0, photoCards.previewLift = null, resetPhotoCardAnim(), resetYumCha(), 
+                resetLaundryStory(), resetXmasStory(), dimsumOrderBannerRect = null, dimsumOrder = null, 
+                dimsumPlateContents = [], dimsumOrdersCompleted = 0, dimsumOrderCelebrateUntil = 0, 
+                dimsumOrderTimerId && (clearTimeout(dimsumOrderTimerId), dimsumOrderTimerId = null), 
+                laundryOrderBannerRect = null, laundryOrder = null, laundryRackContents = [], laundryOrdersCompleted = 0, 
+                laundryBatchesCompleted = 0, laundryOrderCelebrateUntil = 0, laundryLitRack = -1, 
+                laundryWrongRack = -1, laundryWrongUntil = 0, laundryWrongSpokenAt = -1 / 0, laundryOrderTimerId && (clearTimeout(laundryOrderTimerId), 
                 laundryOrderTimerId = null), laundryRackClearTimerId && (clearTimeout(laundryRackClearTimerId), 
                 laundryRackClearTimerId = null), fridgeBannerRect = null, fridgeQueue = [], fridgeZoneOrder = [], 
                 fridgeQueueIndex = 0, fridgePlacedFoods = [], fridgeRoundsCompleted = 0, fridgeCelebrateUntil = 0, 
@@ -9118,9 +9417,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 }
                 isLevel4StandaloneGame() ? advCurrent && advTeardown() : usesAdvancedThemeModule() ? function() {
                     buildAdvDom(), ADV_ASSETS.forEach(advImg), advCurrent = state.theme, isLaundryStory5Game() && (advCurrent = "peg_laundry"), 
+                    isTeaServeGame() && (advCurrent = "tea_serve"), isShop5Game() && (advCurrent = "shop5"), 
                     advLastW = gameCanvas.width, advLastH = gameCanvas.height, picker.reset(), carrier.reset(), 
-                    level6LastSeenCursor = null, heldPromptKey = "", fxParticles = [], fxRings = [], 
-                    advDom.reward.classList.remove("show"), advDom.keep && advDom.keep.classList.remove("show"), 
+                    level6LastSeenCursor = null, level5LastSeenHand = null, heldPromptKey = "", fxParticles = [], 
+                    fxRings = [], advDom.reward.classList.remove("show"), advDom.keep && advDom.keep.classList.remove("show"), 
                     clearTimeout(rewardAutoTimer), rewardOnContinue = null, advSetNote(""), cook.active = cards.active = laundry.active = flowers.active = mj.active = !1, 
                     promptRulesEnabled = !1, setPromptSlot("none");
                     const statusBar = document.getElementById("statusBar");
@@ -9137,10 +9437,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     } else "mahjong" === advCurrent ? (mj.active = !0, mj.reset(), mjStartRound(0)) : "cards" === advCurrent ? (cards.active = !0, 
                     cards.reset(), cardsNewBoard(!1)) : "laundry" === advCurrent ? (laundry.active = !0, 
                     laundry.reset(), laundrySetup()) : "flowers" === advCurrent ? (flowers.active = !0, 
-                    flowers.reset(), flowersSetup()) : "peg_laundry" === advCurrent && (resetLaundryStory(), 
+                    flowers.reset(), flowersSetup()) : "peg_laundry" === advCurrent ? (resetLaundryStory(), 
                     laundryPeg.carrying = !1, laundryPeg.stepIdx = -1, laundryPeg.stayStart = 0, laundryPeg.pct = 0, 
                     laundryPeg.dropFrom = null, laundryPeg.placed = 0, laundryPeg.lastAt = null, laundryPeg.backs = 0, 
-                    laundryPeg.onDst = !1, beginLaundryStory());
+                    laundryPeg.onDst = !1, beginLaundryStory()) : "tea_serve" === advCurrent ? (resetYumCha(), 
+                    teaServe.phase = "play", teaServe.phaseAt = 0, teaServe.tray = [], teaServe.trayAt = [], 
+                    teaServe.next = 0, teaServe.carrying = !1, teaServe.lastAt = null, teaServe.onDst = !1, 
+                    teaServe.pct = 0, teaServe.backs = 0, teaServe.placed = 0, teaServe.say = 0, teaServe.last = null, 
+                    teaServe.spokenKey = "", teaServe.pieceBag = null, teaServe.piecePos = 0, teaServeNewTable()) : "shop5" === advCurrent && (resetSupermarketStory(), 
+                    shop5.carrying = !1, shop5.stepIdx = -1, shop5.pct = 0, shop5.dropFrom = null, shop5.placed = 0, 
+                    shop5.lastAt = null, shop5.backs = 0, shop5.onDst = !1, shop5.pts = null, shop5.realAt = 0, 
+                    beginSupermarketStory());
                 }() : (advCurrent && advTeardown(), setupTargets(), spawnInitialFoods(), isDimsumOrderGame() && newDimsumOrder(), 
                 isLaundryOrderGame() && newLaundryOrder(), isFridgeGame() && newFridgeRound()), 
                 dwellTarget = null, dwellStartTime = 0, document.getElementById("cogOverlay").classList.add("hidden"), 
@@ -10724,18 +11031,50 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         ctl.arriveStart = 0, ctl.arriveArmed && (ctl.arriveArmed = !1, ctl.armed = !1), 
         !1);
     }
+    const LEVEL5_RESTING_FIST_MS = 300, LEVEL5_RESTING_FIST_SLOW_MS = 900, LEVEL5_RESTING_FIST_REACH = 30;
     function level5ReadyAlwaysEnabled() {
         return "5" === state.level && isGraspStyleMode();
     }
     function level5RestingFistPoll(ctl, best, now, onItem) {
-        const touching = !!(best && onItem && Math.hypot(cursorX - best.x, cursorY - best.y) <= (best.r || 60) + 30);
+        const touching = !!(best && onItem && Math.hypot(cursorX - best.x, cursorY - best.y) <= (best.r || 60) + LEVEL5_RESTING_FIST_REACH);
         if (!level5ReadyAlwaysEnabled() || !touching || !isGrasping) return ctl.restId = null, 
         ctl.restStart = 0, ctl.restArmed && (ctl.restArmed = !1, level5ReadyAlwaysEnabled() && touching || (ctl.armed = !1)), 
         !1;
         ctl.restId !== best.id && (ctl.restId = best.id, ctl.restStart = now);
         const rested = now - ctl.restStart;
-        return !ctl.armed && (rested >= 900 || rested >= 300 && isStill(now)) && (ctl.armed = !0, 
+        return !ctl.armed && (rested >= LEVEL5_RESTING_FIST_SLOW_MS || rested >= LEVEL5_RESTING_FIST_MS && isStill(now)) && (ctl.armed = !0, 
         ctl.restArmed = !0), !(!ctl.armed || !ctl.restArmed);
+    }
+    const LEVEL5_EASY_REACH_K = .09;
+    let level5LastSeenHand = null;
+    function level5EasyReach() {
+        return level5ReadyAlwaysEnabled() ? Math.round(Math.min(gameCanvas.width, gameCanvas.height) * LEVEL5_EASY_REACH_K) : 0;
+    }
+    const level5BasicRest = {
+        id: "",
+        since: 0
+    };
+    function level5SteadyPicture() {
+        return level5ReadyAlwaysEnabled() && isPatientVisualCueMode();
+    }
+    function level5Holding() {
+        return !!(picker.heldId || carrier.heldId || heldItem);
+    }
+    function level5KeepReady(ctl) {
+        const base = ctl.poll;
+        ctl.poll = function(a, b) {
+            const was = this.armed, lost = cursorX < 0 || !handDetected || !!detectionHeldGrace, out = base.call(this, a, b);
+            return was && lost && !this.heldId && level5ReadyAlwaysEnabled() && (this.armed = !0), 
+            out;
+        };
+    }
+    function level5DrawLastSeenHand(ctx, ring) {
+        if (!level5SteadyPicture()) return;
+        const cw = gameCanvas.width, ch = gameCanvas.height, last = level5LastSeenHand, x = last ? Math.max(0, Math.min(cw, last.x)) : .5 * cw, y = last ? Math.max(0, Math.min(ch, last.y)) : .6 * ch, fist = level5Holding(), closed = Math.max(104, Math.min(124, .16 * Math.min(cw, ch))), size = fist ? closed : 1.5 * closed;
+        ctx.save(), ctx.globalAlpha = fist ? .86 : .78, ctx.font = `${Math.round(size)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`, 
+        ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(fist ? "✊🏻" : "✋🏻", x, y + .03 * size), 
+        ring && !fist && (ctx.globalAlpha = 1, ctx.beginPath(), ctx.arc(x, y, .62 * Math.max(64, Math.min(94, .105 * Math.min(cw, ch))), 0, 2 * Math.PI), 
+        ctx.strokeStyle = "#C0392B", ctx.lineWidth = 5, ctx.stroke()), ctx.restore();
     }
     function pegRelativeHoldReset() {
         pegRelative.base = null, pegRelative.holdSince = 0, pegRelative.open = !1;
@@ -11478,6 +11817,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             id: "supermarket",
             title: "去超市買餸",
             goal: "抬高患側上肢到目標角度就攞到一件貨：跟購物單買齊、拍卡俾錢、返屋企放入雪櫃同廚櫃",
+            level5Goal: "揸拳頭攞起貨品，擺去着燈嗰度，打開隻手放低：買齊、拍卡、返屋企收好",
             itemWord: "貨品",
             difficulty: "肩前屈抬臂",
             targetStyle: "panel",
@@ -12645,7 +12985,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         setupTargets());
     }
     function themeAvailableForLevel(themeId, level = state.level) {
-        return "2" === level ? "bilateral" === themeId : "67" === level && "xmastree" === themeId ? xmasAvailableForLevel(level) : "67" === level ? [ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ].includes(themeId) : ![ "wipewindow", "bowling", "mahjongwash", "buspay", "bilateral" ].includes(themeId) && ("fridge" === themeId ? "5" === level : "bowlinglane" === themeId || "basketball" === themeId || "supermarket" === themeId ? "3" === level || "4" === level : "xmastree" === themeId ? xmasAvailableForLevel(level) : "cooking" !== themeId);
+        return "2" === level ? "bilateral" === themeId : "67" === level && "xmastree" === themeId ? xmasAvailableForLevel(level) : "67" === level ? [ "flowers", "chopstick_dimsum", "peg_laundry", "cards", "mahjong", "cooking" ].includes(themeId) : ![ "wipewindow", "bowling", "mahjongwash", "buspay", "bilateral" ].includes(themeId) && ("fridge" === themeId ? "5" === level : "bowlinglane" === themeId || "basketball" === themeId ? "3" === level || "4" === level : "supermarket" === themeId ? "3" === level || "4" === level || "5" === level && !0 : "xmastree" === themeId ? xmasAvailableForLevel(level) : "cooking" !== themeId);
     }
     function getTheme() {
         return "2" === state.level && "bilateral" !== state.theme && (state.theme = "bilateral"), 
@@ -12877,7 +13217,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         } catch (e) {}
     }
     function showFeedback(correct) {
-        if (correct && (isLaundryStoryTheme() || isLaundryCarryStoryGame())) return;
+        if (correct && (isLaundryStoryTheme() || isLaundryCarryStoryGame() || isShop5Game())) return;
         if (correct && isPhotoCardTheme()) return;
         if (correct && isXmasAnyGame()) return;
         if (correct && isYumChaTheme()) return;
@@ -13872,7 +14212,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         "laundry" === advCurrent && laundrySetup(), "flowers" === advCurrent && flowersSetup()), 
                         isLevel6DigiflexTask()) handDetected ? (nowMs() < cook.outcomeUntil || nowMs() < cook.readyAt) && setActionPrompt("放鬆", "") : setActionPrompt("患手入鏡", ""); else if (handDetected) {
                             const advancedHeld = !(!carrier.heldId && !picker.heldId), advancedHover = !(!carrier.hoverId && !picker.hoverId);
-                            if ("peg_laundry" === advCurrent) isLaundryStory5Game() ? setActionPrompt(advancedHeld ? laundryPeg.onDst ? "打開隻手" : "擺去着燈嗰度" : advancedHover ? "揸拳頭" : "隻手去着燈嗰度", "") : setActionPrompt(advancedHeld ? "移到目的地，等一等" : advancedHover ? "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
+                            if ("tea_serve" === advCurrent) setActionPrompt(function() {
+                                const T = teaServe;
+                                if ("play" !== T.phase) return "";
+                                const w = teaServeWanted();
+                                if (!w) return "";
+                                const who = TEA_SERVE_NAMES[w.member][0], whoEn = TEA_SERVE_NAMES[w.member][1], grasp = isGraspStyleMode();
+                                return T.carrying ? T.onDst ? grasp ? "打開隻手" : "等一等" : dealText((grasp ? "擺去" : "夾去") + who + "度", "Take it to " + whoEn) : picker.hoverId ? grasp ? "揸拳頭" : "等一等" : dealText((grasp ? "攞" : "筷子尖指住") + w.dish.zh, (grasp ? "Pick up the " : "Point the chopsticks at the ") + w.dish.en);
+                            }(), ""); else if ("shop5" === advCurrent) setActionPrompt(function() {
+                                const st = shopCurrentStep();
+                                return st && "rep" === st.kind && "idle" === shopStory.anim.phase ? shop5RealProp(st) ? shop5.carrying ? "擺去着燈嗰度" : "隻手去着燈嗰度" : shop5.carrying ? shop5.onDst ? "打開隻手" : "擺去着燈嗰度" : picker.hoverId ? "揸拳頭" : "隻手去着燈嗰度" : "";
+                            }(), ""); else if ("peg_laundry" === advCurrent) isLaundryStory5Game() ? setActionPrompt(advancedHeld ? laundryPeg.onDst ? "打開隻手" : "擺去着燈嗰度" : advancedHover ? "揸拳頭" : "隻手去着燈嗰度", "") : setActionPrompt(advancedHeld ? "移到目的地，等一等" : advancedHover ? "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
                                 const advancedArmed = !(!carrier.armed && !picker.armed);
                                 setActionPrompt(isGrasping ? !level6AutoPlaceEnabled() || advancedArmed || level6QuickReadyEnabled() ? "捏住" : "先打開隻手" : "捏住攞起", "");
                             } else setActionPrompt("打開隻手", "");
@@ -14140,7 +14490,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                 y: g.y,
                                 r: .5 * Math.max(g.w, g.h),
                                 gone: !1
-                            })), hit = picker.poll(items, affectedSelectionZone());
+                            })), heldWas = picker.heldId;
+                            level6TowardNote(level6ReleaseAnywhere() ? heldWas : null, affectedSelectionZone());
+                            let hit = picker.poll(items, affectedSelectionZone());
+                            "__invalid__" === hit && level6ReleaseAnywhere() && level6MovedToward(heldWas) && (hit = heldWas), 
                             "__invalid__" === hit ? (mj.msg = "請將牌移到" + affectedDirectionLabel() + "的放牌區再放手。", 
                             mjPanel()) : hit && function(groupId) {
                                 const g = mj.groups.find(x => x.id === groupId);
@@ -14247,7 +14600,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             if (cards.pendingBoardAt && nowMs() >= cards.pendingBoardAt) return cards.pendingBoardAt = 0, 
                             void cardsNewBoard(!0);
                             cards.cfg().bonus && cards.bonusEndsAt && nowMs() > cards.bonusEndsAt && (cards.bonusEndsAt = nowMs() + 3e4);
-                            const items = cards.field.filter(c => !c.gone), hit = picker.poll(items, affectedSelectionZone());
+                            const items = cards.field.filter(c => !c.gone), heldWas = picker.heldId;
+                            level6TowardNote(level6ReleaseAnywhere() ? heldWas : null, affectedSelectionZone());
+                            let hit = picker.poll(items, affectedSelectionZone());
+                            if ("__invalid__" === hit && level6ReleaseAnywhere() && level6MovedToward(heldWas)) {
+                                const was = cards.field.find(x => x.id === heldWas);
+                                was && !was.gone && was.suit === cards.suit && (hit = heldWas);
+                            }
                             if ("__invalid__" === hit) return cards.msg = "請將牌移到" + affectedDirectionLabel() + "的放牌區再放手。", 
                             void cardsPanel();
                             if (!hit) return;
@@ -14399,9 +14758,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                 y: vase.y - .3 * vase.h,
                                 w: 1.16 * vase.w,
                                 h: .82 * vase.h
-                            }) ], ev = carrier.poll(items, zones);
+                            }) ], carriedWas = carrier.heldId;
                             var vase;
-                            if (ev.grab) {
+                            level6TowardNote(level6ReleaseAnywhere() ? carriedWas : null, zones[0]);
+                            const ev = carrier.poll(items, zones);
+                            if (ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas) && (ev.zone = zones[0]), 
+                            ev.grab) {
                                 isLevel6() && grabCount++;
                                 const placedIdx = flowers.placed.findIndex(x => x.id === ev.grab), p = placedIdx >= 0 ? flowers.placed[placedIdx] : flowers.palette.find(x => x.id === ev.grab);
                                 placedIdx >= 0 ? (flowers.sel = placedIdx, flowers.movingId = p.id, flowers.moveOrigin = {
@@ -14443,7 +14805,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                 isLevel6() || grabCount++, updateHUD(), speakCantonese(plainSay("將枝花插入花瓶。")));
                                 p && (flowers.movingId = "", flowers.moveOrigin = null, flowersPanel());
                             }
-                        }() : "peg_laundry" === advCurrent && function() {
+                        }() : "peg_laundry" === advCurrent ? function() {
                             laundryStory.active || beginLaundryStory();
                             const step = laundryCurrentStep();
                             if (laundryPeg.stepIdx !== laundryStory.idx && (laundryPeg.stepIdx = laundryStory.idx, 
@@ -14473,7 +14835,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                     } ], null), laundryPeg.pct = picker.pct, picker.heldId === id) {
                                         if (!pts.dst) return void laundryPegPlace(pts.src);
                                         laundryPeg.carrying = !0, laundryPeg.stayStart = 0, laundryPeg.lastAt = null, laundryPeg.onDst = !1, 
-                                        playShopDing();
+                                        level6TowardReset(), playShopDing();
                                     }
                                     return;
                                 }
@@ -14494,24 +14856,208 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                             h: 2 * reach
                                         };
                                     }(L, pts.dst);
-                                    laundryPeg.onDst = cursorX >= 0 && handDetected && heldItemTouchesZone(held, zone);
+                                    laundryPeg.onDst = cursorX >= 0 && handDetected && heldItemTouchesZone(held, zone, level5EasyReach());
                                     const out = picker.poll([ held ], zone);
                                     laundryPeg.pct = picker.pct, out === id ? laundryPegPlace({
                                         x: cursorX,
                                         y: cursorY
                                     }) : "__invalid__" !== out && picker.heldId || (laundryPeg.carrying = !1, laundryPeg.lastAt = null, 
                                     laundryPeg.backs++);
-                                }(L, pts); else if (cursorX < 0 || !handDetected || detectionHeldGrace) laundryPeg.stayStart = 0; else if (Math.hypot(cursorX - pts.dst.x, cursorY - pts.dst.y) <= laundryPegDstReach(L, pts.dst)) {
-                                    const now = nowMs();
-                                    laundryPeg.stayStart || (laundryPeg.stayStart = now), laundryPeg.pct = Math.min(1, (now - laundryPeg.stayStart) / LEVEL6_AUTO_PLACE_MS), 
-                                    now - laundryPeg.stayStart >= LEVEL6_AUTO_PLACE_MS && laundryPegPlace({
-                                        x: cursorX,
-                                        y: cursorY
-                                    });
-                                } else laundryPeg.stayStart = 0;
+                                }(L, pts); else {
+                                    if (level6TowardNote(level6ReleaseAnywhere() ? "peg-step-" + laundryStory.idx : null, pts.dst), 
+                                    level6ReleaseAnywhere() && level6MovedToward("peg-step-" + laundryStory.idx)) {
+                                        const heldId = "peg-step-" + laundryStory.idx;
+                                        if (picker.heldId !== heldId && (picker.heldId = heldId), picker.poll([ {
+                                            id: heldId,
+                                            x: cursorX,
+                                            y: cursorY,
+                                            r: pts.src.r,
+                                            label: "衫"
+                                        } ], null) === heldId) return void laundryPegPlace({
+                                            x: cursorX,
+                                            y: cursorY
+                                        });
+                                    }
+                                    if (cursorX < 0 || !handDetected || detectionHeldGrace) laundryPeg.stayStart = 0; else if (Math.hypot(cursorX - pts.dst.x, cursorY - pts.dst.y) <= laundryPegDstReach(L, pts.dst)) {
+                                        const now = nowMs();
+                                        laundryPeg.stayStart || (laundryPeg.stayStart = now), laundryPeg.pct = Math.min(1, (now - laundryPeg.stayStart) / LEVEL6_AUTO_PLACE_MS), 
+                                        now - laundryPeg.stayStart >= LEVEL6_AUTO_PLACE_MS && laundryPegPlace({
+                                            x: cursorX,
+                                            y: cursorY
+                                        });
+                                    } else laundryPeg.stayStart = 0;
+                                }
                             }
+                        }() : "tea_serve" === advCurrent ? function() {
+                            const T = teaServe, now = nowMs();
+                            if (yumCha.table.length && T.tray.length || teaServeNewTable(), T.pct = 0, T.onDst = !1, 
+                            "react" === T.phase) {
+                                if (picker.pct = 0, now - T.phaseAt < TEA_SERVE_REACT_MS) return;
+                                if (yumCha.served >= 6) {
+                                    T.phase = "bill", T.phaseAt = now, yumCha.bills++, stepRepeatClear();
+                                    try {
+                                        playDealChime(!0), playApplauseSound(), speakCantonese(dealText("食飽喇，埋單！", "All done. Bill, please!"));
+                                        const g = teaServeGeometry(gameCanvas.width, gameCanvas.height).g;
+                                        fxBurst(g.scx, g.bigY - .3 * g.bigH, {
+                                            count: 46,
+                                            speed: 6.5
+                                        });
+                                    } catch (e) {}
+                                    return;
+                                }
+                                T.phase = "play", T.phaseAt = now;
+                            }
+                            if ("bill" === T.phase) return picker.pct = 0, void (now - T.phaseAt >= 2600 && teaServeNewTable());
+                            const G = teaServeGeometry(gameCanvas.width, gameCanvas.height), w = teaServeWanted(G);
+                            if (!w) return;
+                            if (T.spokenKey !== w.id) {
+                                T.spokenKey = w.id;
+                                try {
+                                    stepSay(teaServeOrderText(w) + dealText("。", "."));
+                                } catch (e) {}
+                            }
+                            const zone = picker.heldId && function(G, w) {
+                                return cursorX >= 0 && Math.hypot(cursorX - w.x, cursorY - w.y) <= .95 * G.r;
+                            }(G, w) ? TEA_SERVE_NO_ZONE : function(G, member) {
+                                const g = G.g, m = g.members[member], ring = teaServeRing(G, member), top = m.bottom - m.h - .5 * g.bubH, bottom = Math.max(m.placeBottom + .04 * g.fh, ring.y + 1.1 * ring.ry), left = Math.min(m.x - .55 * g.slotW, ring.x - 1.1 * ring.rx), right = Math.max(m.x + .55 * g.slotW, ring.x + 1.1 * ring.rx);
+                                return {
+                                    type: "tea_serve",
+                                    x: (left + right) / 2,
+                                    y: (top + bottom) / 2,
+                                    w: right - left,
+                                    h: bottom - top
+                                };
+                            }(G, w.member);
+                            if (!picker.heldId) return T.carrying = !1, picker.poll([ {
+                                id: w.id,
+                                x: w.x,
+                                y: w.y,
+                                r: G.pr,
+                                label: w.dish.zh
+                            } ], zone), T.pct = picker.pct, void (picker.heldId === w.id && (T.carrying = !0, 
+                            T.lastAt = null));
+                            T.carrying = !0;
+                            const held = {
+                                id: w.id,
+                                x: cursorX,
+                                y: cursorY,
+                                r: .5 * G.r,
+                                label: w.dish.zh
+                            };
+                            T.onDst = cursorX >= 0 && handDetected && (isGraspStyleMode() ? heldItemTouchesZone(held, zone, level5EasyReach()) : pointInsideZone(cursorX, cursorY, zone));
+                            const out = picker.poll([ held ], zone);
+                            T.pct = picker.pct, out === w.id ? function(w, from) {
+                                const now = nowMs();
+                                let k = 0;
+                                yumCha.delivered.forEach(d => {
+                                    d.member === w.member && k++;
+                                }), yumCha.ticks[w.slot] = !0, yumCha.delivered.push({
+                                    slot: w.slot,
+                                    member: w.member
+                                }), yumCha.eaten.push(w.dish.id), yumCha.served++, teaServe.say = Math.floor((yumCha.eaten.length - 1) / YUM_CHA_FAMILY.length) % 3, 
+                                teaServe.last = {
+                                    slot: w.slot,
+                                    member: w.member,
+                                    k: k,
+                                    from: from || null,
+                                    at: now
+                                }, teaServe.tray[w.pos] = teaServe.next < 6 ? yumCha.order[teaServe.next++] : null, 
+                                teaServe.trayAt[w.pos] = now + TEA_SERVE_FLY_MS, teaServe.carrying = !1, teaServe.lastAt = null, 
+                                teaServe.onDst = !1, teaServe.pct = 0, teaServe.placed++, teaServe.phase = "react", 
+                                teaServe.phaseAt = now, picker.reset(), updatePublicPatientVoiceGuide({
+                                    phase: "drop"
+                                }), stepRepeatClear(), score += 10, correctCount++, updateHUD(), playShopDing();
+                                try {
+                                    const G = teaServeGeometry(gameCanvas.width, gameCanvas.height), s = teaServeSpot(G, w.member, k, k + 1);
+                                    fxBurst(s.x, s.y - (G.bowls ? .12 * G.g.fh : 0), {
+                                        count: 18
+                                    });
+                                } catch (e) {}
+                            }(w, {
+                                x: cursorX,
+                                y: cursorY
+                            }) : "__invalid__" !== out && picker.heldId || (T.carrying = !1, T.lastAt = null, 
+                            T.onDst = !1, T.backs++);
+                        }() : "shop5" === advCurrent && function() {
+                            shopStory.active || beginSupermarketStory();
+                            const st = shopCurrentStep();
+                            if (shop5.stepIdx !== shopStory.idx && (shop5.stepIdx = shopStory.idx, shop5.carrying = !1, 
+                            shop5.lastAt = null, shop5.onDst = !1, shop5.dropFrom = null, shop5.realAt = 0, 
+                            picker.reset()), shop5.pct = 0, !st || "rep" !== st.kind || "idle" !== shopStory.anim.phase) return void (picker.pct = 0);
+                            const pts = function() {
+                                const p = shop5.pts;
+                                if (!p || p.idx !== shopStory.idx) return null;
+                                const cw = gameCanvas.width, m = q => q ? {
+                                    x: shop5Flip() ? cw - q.x : q.x,
+                                    y: q.y,
+                                    r: q.r
+                                } : q;
+                                return {
+                                    src: m(p.src),
+                                    dst: m(p.dst)
+                                };
+                            }();
+                            if (!pts) return;
+                            const id = "shop5-step-" + shopStory.idx;
+                            if (shop5RealProp(st)) return void function(pts, id) {
+                                const now = nowMs(), seen = cursorX >= 0 && handDetected && !detectionHeldGrace;
+                                if (!shop5.carrying) {
+                                    const touching = seen && !!nearestItem([ {
+                                        id: id,
+                                        x: pts.src.x,
+                                        y: pts.src.y,
+                                        r: pts.src.r,
+                                        label: "貨品"
+                                    } ]);
+                                    return pts.dst ? void (touching && (shop5.carrying = !0, shop5.lastAt = null, shop5.onDst = !1, 
+                                    shop5.realAt = 0, picker.heldId = id, picker.hoverId = id, playShopDing())) : void (touching ? (shop5.realAt || (shop5.realAt = now), 
+                                    shop5.pct = Math.min(1, (now - shop5.realAt) / 500), now - shop5.realAt >= 500 && shop5Place(pts.src)) : seen && (shop5.realAt = 0));
+                                }
+                                picker.heldId = id, picker.hoverId = id, picker.pct = 0;
+                                const held = {
+                                    id: id,
+                                    x: cursorX,
+                                    y: cursorY,
+                                    r: .1 * Math.min(gameCanvas.width, gameCanvas.height),
+                                    label: "貨品"
+                                };
+                                shop5.onDst = seen && heldItemTouchesZone(held, shop5Zone(pts.dst), level5EasyReach()), 
+                                shop5.onDst ? (shop5.realAt || (shop5.realAt = now), now - shop5.realAt >= 200 && shop5Place({
+                                    x: cursorX,
+                                    y: cursorY
+                                })) : seen && (shop5.realAt = 0);
+                            }(pts, id);
+                            if (!shop5.carrying) return picker.poll([ {
+                                id: id,
+                                x: pts.src.x,
+                                y: pts.src.y,
+                                r: pts.src.r,
+                                label: "貨品"
+                            } ], null), shop5.pct = picker.pct, void (picker.heldId === id && (shop5.carrying = !0, 
+                            shop5.lastAt = null, shop5.onDst = !1, playShopDing()));
+                            const held = {
+                                id: id,
+                                x: cursorX,
+                                y: cursorY,
+                                r: .1 * Math.min(gameCanvas.width, gameCanvas.height),
+                                label: "貨品"
+                            };
+                            if (!pts.dst) {
+                                shop5.onDst = !0;
+                                const done = picker.poll([ held ], null);
+                                return shop5.pct = picker.pct, void (done === id ? shop5Place(pts.src) : picker.heldId || (shop5.carrying = !1, 
+                                shop5.lastAt = null));
+                            }
+                            const zone = shop5Zone(pts.dst);
+                            shop5.onDst = cursorX >= 0 && handDetected && heldItemTouchesZone(held, zone, level5EasyReach());
+                            const out = picker.poll([ held ], zone);
+                            shop5.pct = picker.pct, out === id ? shop5Place({
+                                x: cursorX,
+                                y: cursorY
+                            }) : "__invalid__" !== out && picker.heldId || (shop5.carrying = !1, shop5.lastAt = null, 
+                            shop5.backs++);
                         }(), function() {
-                            if ("peg_laundry" === advCurrent) return void (heldPromptKey = "");
+                            if ("peg_laundry" === advCurrent || "tea_serve" === advCurrent || "shop5" === advCurrent) return void (heldPromptKey = "");
                             if (!isGraspStyleMode()) return void (heldPromptKey = "");
                             const held = picker.heldId || carrier.heldId || "";
                             if (!held) return void (heldPromptKey = "");
@@ -15143,19 +15689,125 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             isPatientVisualCueMode() || (ctx.save(), ctx.fillStyle = "#12564a", ctx.font = 'bold 15px "PingFang TC","Noto Sans TC",sans-serif', 
                             ctx.textAlign = "center", ctx.textBaseline = "bottom", ctx.fillText("花瓶", L.vase.x, L.vase.y + .62 * L.vase.h), 
                             ctx.restore()), advDrawCursor(ctx, carrier.pct), advDrawHeldReleasePrompt(ctx, carrier.heldId);
-                        }(ctx); else if ("peg_laundry" === advCurrent) return void function(ctx) {
-                            const cw = gameCanvas.width, ch = gameCanvas.height;
-                            if (laundryCarryFlip()) {
-                                ctx.save(), ctx.translate(cw, 0), ctx.scale(-1, 1), ctx.beginPath(), storySideFlip.on = !0, 
-                                storySideFlip.cw = cw, ctx.fillText = storySideFlipText;
-                                try {
-                                    drawLaundryStoryScene(ctx, cw, ch);
-                                } finally {
-                                    storySideFlipEnd(ctx);
+                        }(ctx); else {
+                            if ("peg_laundry" === advCurrent) return void function(ctx) {
+                                const cw = gameCanvas.width, ch = gameCanvas.height;
+                                if (laundryCarryFlip()) {
+                                    ctx.save(), ctx.translate(cw, 0), ctx.scale(-1, 1), ctx.beginPath(), storySideFlip.on = !0, 
+                                    storySideFlip.cw = cw, ctx.fillText = storySideFlipText;
+                                    try {
+                                        drawLaundryStoryScene(ctx, cw, ch);
+                                    } finally {
+                                        storySideFlipEnd(ctx);
+                                    }
+                                } else drawLaundryStoryScene(ctx, cw, ch);
+                                advDrawCursor(ctx, laundryPeg.pct);
+                            }(ctx);
+                            if ("tea_serve" === advCurrent) return void function(ctx) {
+                                const cw = gameCanvas.width, ch = gameCanvas.height, T = teaServe, now = nowMs();
+                                yumCha.table.length && T.tray.length || teaServeNewTable();
+                                const G = teaServeGeometry(cw, ch), g = G.g, m0 = Math.min(cw, ch), billing = "bill" === T.phase, reacting = "react" === T.phase, w = "play" === T.phase ? teaServeWanted(G) : null, fontFace = 'px "PingFang TC","Noto Sans TC",sans-serif';
+                                ctx.save(), ctx.beginPath(), ctx.rect(0, 0, cw, ch), ctx.clip(), ctx.imageSmoothingEnabled = !0, 
+                                ctx.imageSmoothingQuality = "high", drawYumChaRoom(ctx, cw, ch, g), YUM_CHA_FAMILY.forEach((f, i) => {
+                                    const m = g.members[i];
+                                    let hop = 0;
+                                    if (billing) hop = Math.abs(Math.sin((now - T.phaseAt) / 240 + .8 * i)) * m.h * .035; else if (reacting && T.last && T.last.member === i) {
+                                        const q = clamp01((now - T.phaseAt - TEA_SERVE_FLY_MS) / 800);
+                                        q > 0 && (hop = Math.abs(Math.sin(q * Math.PI * 2)) * m.h * .04 * (1 - .4 * q));
+                                    }
+                                    if (yumChaImageReady(f.file)) {
+                                        const im = yumChaImage(f.file), iw = m.h * im.naturalWidth / im.naturalHeight;
+                                        ctx.drawImage(im, m.x - iw / 2, m.bottom - m.h - hop, iw, m.h);
+                                    }
+                                }), drawYumChaTable(ctx, 0, ch, g);
+                                const totals = YUM_CHA_FAMILY.map(() => 0);
+                                if (yumCha.delivered.forEach(d => {
+                                    totals[d.member]++;
+                                }), w && T.carrying) {
+                                    const ring = teaServeRing(G, w.member);
+                                    drawTeaServeRing(ctx, ring.x, ring.y, ring.rx, m0, ring.ry);
                                 }
-                            } else drawLaundryStoryScene(ctx, cw, ch);
-                            advDrawCursor(ctx, laundryPeg.pct);
-                        }(ctx);
+                                G.bowls && g.members.forEach(m => drawTeaServeBowl(ctx, m.x, m.spotY, g.bowlW, "back"));
+                                const counts = YUM_CHA_FAMILY.map(() => 0), pw = .3 * g.fh;
+                                let flying = null;
+                                if (yumCha.delivered.forEach((d, i) => {
+                                    const s = teaServeSpot(G, d.member, counts[d.member]++, totals[d.member]), dd = yumCha.table[d.slot];
+                                    if (!dd) return;
+                                    const fresh = T.last && i === yumCha.delivered.length - 1 && T.last.slot === d.slot && (reacting || billing);
+                                    if (fresh && T.last.from && now - T.last.at < TEA_SERVE_FLY_MS) return void (flying = {
+                                        s: s,
+                                        dd: dd
+                                    });
+                                    const q = fresh && reacting ? clamp01((now - T.last.at - TEA_SERVE_FLY_MS) / 240) : 1, pop = 1 + .12 * Math.sin(q * Math.PI);
+                                    G.bowls ? teaServePiece(ctx, dd.id, s.x, s.y, pw * pop, "bottom") : yumChaSprite(ctx, dd.id, s.x, s.y, g.ds * pop, 1);
+                                }), G.bowls && g.members.forEach(m => drawTeaServeBowl(ctx, m.x, m.spotY, g.bowlW, "front")), 
+                                flying) {
+                                    const q = clamp01((now - T.last.at) / TEA_SERVE_FLY_MS), e = 1 - Math.pow(1 - q, 2.2), s = flying.s;
+                                    if (G.bowls) {
+                                        const ty = s.y - .42 * pw;
+                                        teaServePiece(ctx, flying.dd.id, T.last.from.x + (s.x - T.last.from.x) * e, T.last.from.y + (ty - T.last.from.y) * e, pw * (1.3 - .3 * e));
+                                    } else yumChaSprite(ctx, flying.dd.id, T.last.from.x + (s.x - T.last.from.x) * e, T.last.from.y + (s.y - T.last.from.y) * e, 1.7 * G.r + (g.ds - 1.7 * G.r) * e, 1);
+                                }
+                                for (let i = 0; i < TEA_SERVE_TRAY; i++) {
+                                    const slot = T.tray[i];
+                                    if (null == slot) continue;
+                                    const dd = yumCha.table[slot];
+                                    if (!dd) continue;
+                                    const isWant = !(!w || w.slot !== slot);
+                                    if (isWant && T.carrying && !G.bowls) continue;
+                                    const a = clamp01((now - T.trayAt[i]) / 260);
+                                    if (a <= 0) continue;
+                                    const x = G.x(i), y = G.y;
+                                    isWant && !T.carrying && drawTeaServeRing(ctx, x, y, G.pr, m0), yumChaSprite(ctx, dd.id, x, y, 2 * G.r * (.9 + .1 * a), a * (isWant || !w ? 1 : .55));
+                                }
+                                if (w) {
+                                    const text = teaServeOrderText(w);
+                                    drawTeaServeBubble(ctx, G, teaServeBubbleBox(ctx, G, w.member, text, !0), text, w.dish.id, "#E07B39");
+                                } else if (reacting && T.last && now - T.last.at >= TEA_SERVE_FLY_MS) {
+                                    const text = function() {
+                                        const f = YUM_CHA_FAMILY[teaServe.last.member], say = f.says[teaServe.say] || f.says[0];
+                                        return dealText(say[0], say[1]);
+                                    }();
+                                    drawTeaServeBubble(ctx, G, teaServeBubbleBox(ctx, G, T.last.member, text, !1), text, "", "");
+                                }
+                                if (billing) {
+                                    const pw2 = Math.min(.86 * g.sw, 13.5 * g.font), ph = .68 * g.bubH, py = g.top + .04 * g.bubH;
+                                    ctx.fillStyle = "rgba(179,38,30,0.95)", rrPath(ctx, g.scx - pw2 / 2, py, pw2, ph, ph / 2), 
+                                    ctx.fill(), ctx.fillStyle = "#FFFFFF", ctx.textAlign = "center", ctx.textBaseline = "middle", 
+                                    ctx.font = "900 " + Math.round(1.1 * g.font) + fontFace, ctx.fillText(dealText("食飽喇，埋單！", "All done. Bill, please!"), g.scx, py + .54 * ph, pw2 - g.font);
+                                }
+                                if (drawYumChaSheet(ctx, g, 0, !1), billing) {
+                                    const q = clamp01((now - T.phaseAt) / 260), sc = 1.7 - .7 * q, stampText = dealText("埋單", "PAID"), sw2 = Math.min(.62 * g.sw, 8.5 * g.font), sh2 = .46 * sw2;
+                                    ctx.save(), ctx.translate(g.scx, g.bigY - .05 * g.bigH), ctx.rotate(-.16), ctx.scale(sc, sc), 
+                                    ctx.globalAlpha = q, ctx.fillStyle = "rgba(255,253,244,0.90)", rrPath(ctx, -sw2 / 2, -sh2 / 2, sw2, sh2, .16 * sh2), 
+                                    ctx.fill(), ctx.strokeStyle = "#D0312D", ctx.lineWidth = Math.max(5, .035 * sw2), 
+                                    rrPath(ctx, -sw2 / 2, -sh2 / 2, sw2, sh2, .16 * sh2), ctx.stroke(), ctx.fillStyle = "#D0312D", 
+                                    ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.font = "900 " + Math.round(.56 * sh2) + fontFace, 
+                                    ctx.fillText(stampText, 0, .04 * sh2, .8 * sw2), ctx.restore();
+                                }
+                                if (w && T.carrying) {
+                                    const p = cursorX >= 0 && cursorY >= 0 && handDetected ? (teaServe.lastAt = {
+                                        x: cursorX,
+                                        y: cursorY
+                                    }, teaServe.lastAt) : teaServe.lastAt;
+                                    p && (G.bowls ? teaServePiece(ctx, w.dish.id, p.x, p.y, 1.3 * pw) : yumChaSprite(ctx, w.dish.id, p.x, p.y - .62 * G.r, 1.7 * G.r, 1));
+                                }
+                                fxUpdateDraw(ctx), ctx.restore(), advDrawCursor(ctx, T.pct);
+                            }(ctx);
+                            if ("shop5" === advCurrent) return void function(ctx) {
+                                const cw = gameCanvas.width, ch = gameCanvas.height;
+                                if (shop5Flip()) {
+                                    ctx.save(), ctx.translate(cw, 0), ctx.scale(-1, 1), ctx.beginPath(), storySideFlip.on = !0, 
+                                    storySideFlip.cw = cw, ctx.fillText = storySideFlipText;
+                                    try {
+                                        drawSupermarketScene(ctx, cw, ch);
+                                    } finally {
+                                        storySideFlipEnd(ctx);
+                                    }
+                                } else drawSupermarketScene(ctx, cw, ch);
+                                advDrawCursor(ctx, shop5.pct);
+                            }(ctx);
+                        }
                         fxUpdateDraw(ctx);
                     }()) : (function() {
                         if (isLevel3Tabletop() && !level3Lateral.calibrated) return dwellTarget = null, 
@@ -15236,31 +15888,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                     }
                                     item && (item.x = laneX, item.y = bottom - (bottom - top) * visualProgress, item.baseX = item.x, 
                                     item.baseY = item.y, item.held = !1), shoulderFlexionState.targetReady && !shoulderFlexionCycleAwarded && (shoulderFlexionCycleAwarded = !0, 
-                                    isSupermarketTheme() && function() {
-                                        if (!shopStory.active || "idle" !== shopStory.anim.phase) return;
-                                        let s = shopCurrentStep();
-                                        if (!s || "rep" !== s.kind) {
-                                            const next = function() {
-                                                for (let i = shopStory.idx; i < shopStory.steps.length; i++) if ("rep" === shopStory.steps[i].kind) return shopStory.steps[i];
-                                                return null;
-                                            }();
-                                            if (!next) return;
-                                            shopGoToStep(shopStory.steps.indexOf(next)), s = next;
-                                        }
-                                        shopStory.anim = {
-                                            phase: "fly",
-                                            startedMs: nowMs(),
-                                            step: s
-                                        }, shopStory.rewardMs = Math.max(SHOULDER_REWARD_MIN_MS, 1300 + function(fromIdx) {
-                                            let ms = 0;
-                                            for (let i = fromIdx; i < shopStory.steps.length; i++) {
-                                                const s = shopStory.steps[i];
-                                                if ("rep" === s.kind) break;
-                                                ms += s.ms || 0;
-                                            }
-                                            return ms;
-                                        }(shopStory.idx + 1)), playShopDing();
-                                    }(), isLaundryStoryTheme() && function() {
+                                    isSupermarketTheme() && startSupermarketAction(), isLaundryStoryTheme() && function() {
                                         if (!laundryStory.active || "idle" !== laundryStory.anim.phase) return;
                                         let s = laundryCurrentStep();
                                         if (!s || "rep" !== s.kind) {
@@ -15585,13 +16213,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             x: cursorX,
                             y: cursorY
                         };
-                        if (cursorPoint.x >= 0 && cursorPoint.y >= 0 && handDetected && !isShoulderFlexionLevel()) {
-                            if (ctx.save(), isGraspStyleMode()) if (isPatientVisualCueMode()) {
-                                const handEmoji = isGrasping ? "✊🏻" : "✋🏻", closedHandSize = isLevel6() ? Math.max(210, Math.min(280, .27 * Math.min(cw, ch))) : Math.max(104, Math.min(124, .16 * Math.min(cw, ch))), handSize = isGrasping ? closedHandSize : 1.5 * closedHandSize, overlapsObject = foods.some(f => !f.removed && Math.hypot(cursorPoint.x - f.x, cursorPoint.y - f.y) <= f.r + .34 * handSize);
+                        if (cursorPoint.x >= 0 && cursorPoint.y >= 0 && handDetected || isShoulderFlexionLevel() || !isGraspStyleMode() || level5DrawLastSeenHand(ctx, !1), 
+                        cursorPoint.x >= 0 && cursorPoint.y >= 0 && handDetected && !isShoulderFlexionLevel()) {
+                            if (level5SteadyPicture() && (level5LastSeenHand = {
+                                x: cursorPoint.x,
+                                y: cursorPoint.y
+                            }), ctx.save(), isGraspStyleMode()) if (isPatientVisualCueMode()) {
+                                const fistShown = level5SteadyPicture() ? level5Holding() : isGrasping, handEmoji = fistShown ? "✊🏻" : "✋🏻", closedHandSize = isLevel6() ? Math.max(210, Math.min(280, .27 * Math.min(cw, ch))) : Math.max(104, Math.min(124, .16 * Math.min(cw, ch))), handSize = fistShown ? closedHandSize : 1.5 * closedHandSize, overlapsObject = foods.some(f => !f.removed && Math.hypot(cursorPoint.x - f.x, cursorPoint.y - f.y) <= f.r + .34 * handSize);
                                 if (isLevel6()) {
                                     const alpha = isGrasping ? overlapsObject ? .76 : .86 : overlapsObject ? .6 : .72;
                                     drawPublicLevel6ClosedPinchCursor(ctx, cursorPoint.x, cursorPoint.y, alpha);
-                                } else ctx.globalAlpha = isGrasping ? overlapsObject ? .92 : .98 : overlapsObject ? .58 : .88, 
+                                } else ctx.globalAlpha = fistShown ? overlapsObject ? .92 : .98 : overlapsObject ? .58 : .88, 
                                 ctx.font = `${Math.round(handSize)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`, 
                                 ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(handEmoji, cursorPoint.x, cursorPoint.y + .03 * handSize);
                             } else isGrasping ? (ctx.beginPath(), ctx.arc(cursorPoint.x, cursorPoint.y, 28, 0, 2 * Math.PI), 
@@ -15666,7 +16298,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v152  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v153  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -16359,9 +16991,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function updateGraspLogic() {
         const publicLevel5 = "5" === state.level, PREP_OPEN_MS = publicLevel5 ? 35 : 100, GRASP_HOLD_MS = publicLevel5 ? 45 : 120, CONTACT_GRACE_MS = publicLevel5 ? 900 : 700, openPrep = isLevel6ToolGestureTask() || isPinchMode() ? handOpenPrep : !isGrasping;
         if (cursorX < 0 || !handDetected) return setActionPrompt("等待偵測手部", isLevel67BareMode() ? "拇指、食指、中指入鏡" : isPegMode() ? "手掌及指尖入鏡；勿遮住手指" : "掌心及指尖入鏡"), 
-        basicOpenStart = 0, basicGraspStart = 0, basicGraspCandidate = "", basicGraspArmed = !1, 
-        basicPostReleaseOpenStart && (basicPostReleaseOpenStart = nowMs()), basicContactCandidate = "", 
-        void (basicContactUntil = 0);
+        basicOpenStart = 0, basicGraspStart = 0, level5ReadyAlwaysEnabled() || (basicGraspCandidate = "", 
+        basicGraspArmed = !1), basicPostReleaseOpenStart && (basicPostReleaseOpenStart = nowMs()), 
+        basicContactCandidate = "", void (basicContactUntil = 0);
         if (detectionHeldGrace) setActionPrompt("鏡頭對準", "患手掌心及指尖入鏡"); else if (heldItem) {
             if (checkHoldTimeout()) return;
             moveHeldItemWithController();
@@ -16375,6 +17007,19 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     targetDistance < onPlateDistance && (onPlate = t, onPlateDistance = targetDistance);
                 }
             }
+            onPlate || (onPlate = function(item, list) {
+                const ease = level5EasyReach();
+                if (!ease || !item || !list) return null;
+                const r = (item.r || 60) + ease;
+                let best = null, bd = 1 / 0;
+                for (const t of list) {
+                    if (t.type !== item.targetType) continue;
+                    if (cursorX < t.x - t.w / 2 - r || cursorX > t.x + t.w / 2 + r || cursorY < t.y - t.h / 2 - r || cursorY > t.y + t.h / 2 + r) continue;
+                    const d = Math.hypot(cursorX - t.x, cursorY - t.y);
+                    d < bd && (bd = d, best = t);
+                }
+                return best;
+            }(heldItem, targets));
             const pegRelativeOpen = !(!isLevel6ToolGestureTask() || !publicPegReleaseRelaxationEnabled()) && (function(now) {
                 pegRelative.holdSince || (pegRelative.holdSince = now);
                 const s = pegRelativeSmoothed();
@@ -16411,7 +17056,16 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 onTarget: isXmas5Game() ? xmas5OverTree(heldItem) : !!voiceNearPlate,
                 stillGrasped: !releasing,
                 cursorY: cursorY
-            });
+            }), level6TowardNote(heldItem, function(item, targets) {
+                return level6ReleaseAnywhere() ? isXmas6Game() ? function() {
+                    const L = xmas5Layout(), T = L.X.tree, z = L.cam.z, top = Math.max(0, T.top * z + L.cam.oy), bottom = Math.min(L.sceneH, (T.top + T.h) * z + L.cam.oy);
+                    return {
+                        x: T.cx * z + L.cam.ox,
+                        y: (top + bottom) / 2,
+                        r: 0
+                    };
+                }() : level6AnywhereTarget(item, targets) : null;
+            }(heldItem, targets));
             const xmas6Held = isXmas6Game(), xmas6Auto = xmas6Held && function(item, x, y, now) {
                 const l6 = xmasStory.l6;
                 return !!item && (l6.key !== item.xmasKey && (l6.key = item.xmasKey, l6.px = x, 
@@ -16426,7 +17080,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 noteReleaseAttemptStart();
                 const elapsed = now - releaseDwellStart;
                 if (elapsed >= dropDwellMs) {
-                    if (onPlate) {
+                    if (!onPlate && level6MovedToward(heldItem) && (onPlate = level6AnywhereTarget(heldItem, targets)), 
+                    onPlate) {
                         const xmas5Drop = isXmas5Game() && "xmas_tree" === onPlate.type, dimsumOrderDrop = isDimsumBowlGame() && "dimsum_plate" === onPlate.type, laundryOrderDrop = isLaundryRackGame() && "laundry_rack" === onPlate.type, fridgeDrop = isFridgeGame() && "fridge" === onPlate.type;
                         (dimsumOrderDrop ? dimsumBowlAccepts(heldItem) : laundryOrderDrop ? laundryRackAccepts(heldItem, onPlate) : fridgeDrop ? fridgeTryPlace(heldItem, cursorX, cursorY, onPlate) : xmas5Drop ? xmas5TryPlace(heldItem) : heldItem.targetType === onPlate.type) ? (dimsumOrderDrop ? dimsumBowlPlace(heldItem) : laundryOrderDrop && laundryRackPlace(heldItem, onPlate), 
                         score += 10, correctCount++, wrongStreak = 0, triggerFeedback(!0), heldItem.label, 
@@ -16478,8 +17133,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             phase: "drop"
                         }), noteHoldEnd(), noteReleaseAttemptEnd(!0);
                     }
-                    releaseDwellStart = 0, releaseDwellPlate = null, releaseDwellPauseAt = 0, releaseDwellLastOpenAt = 0, 
-                    pegRelativeHoldReset(), laundryAutoHangSince = 0;
+                    level6TowardReset(), releaseDwellStart = 0, releaseDwellPlate = null, releaseDwellPauseAt = 0, 
+                    releaseDwellLastOpenAt = 0, pegRelativeHoldReset(), laundryAutoHangSince = 0;
                 } else {
                     const pct = Math.round(elapsed / dropDwellMs * 100);
                     setActionPrompt(graspPrompt("release"), pct + "%");
@@ -16505,8 +17160,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const d = dist(cursorX, cursorY, f.x, f.y);
                 d < nearestDist && (nearest = f, nearestDist = d);
             }
-            const pickupMargin = isLaundryRackGame() ? 220 : isFridgeGame() ? 210 : isPublicLevel5DimsumLayout() ? 150 : 100, voiceMargin = isLaundryRackGame() ? 260 : isFridgeGame() ? 250 : 150, xmas5Loose = isXmas5Game(), voiceNearFood = nearest && nearestDist <= pickupContactRadius(nearest.r, xmas5Loose ? 250 : voiceMargin);
-            let overFood = nearest && nearestDist <= pickupContactRadius(nearest.r, xmas5Loose ? 210 : pickupMargin);
+            const pickupMargin = isLaundryRackGame() ? 220 : isFridgeGame() ? 210 : isPublicLevel5DimsumLayout() ? 150 : 100, voiceMargin = isLaundryRackGame() ? 260 : isFridgeGame() ? 250 : 150, xmas5Loose = isXmas5Game(), voiceNearFood = nearest && nearestDist <= pickupContactRadius(nearest.r, xmas5Loose ? 250 : voiceMargin) + level5EasyReach();
+            let overFood = nearest && nearestDist <= pickupContactRadius(nearest.r, xmas5Loose ? 210 : pickupMargin) + level5EasyReach();
             const directContact = !!overFood;
             if (overFood) basicContactCandidate = nearest.id, basicContactUntil = now + CONTACT_GRACE_MS; else if (basicContactCandidate && now <= basicContactUntil) {
                 const locked = foods.find(f => f.id === basicContactCandidate && !f.removed && !f.held);
@@ -16528,7 +17183,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const pct = Math.min(100, Math.round((now - basicOpenStart) / PREP_OPEN_MS * 100));
                 now - basicOpenStart >= PREP_OPEN_MS && (basicGraspArmed = !0, basicArriveArmed = !1), 
                 setActionPrompt(graspPrompt(basicGraspArmed ? "hold" : "prep"), basicGraspArmed ? graspPrompt("carry") : pct + "%");
-            } else if (!basicGraspArmed || basicGraspCandidate !== nearest.id || openPrep || isGrasping) if (!xmas6 || !isGrasping || basicGraspArmed && basicGraspCandidate === nearest.id) if (basicGraspArmed && basicGraspCandidate === nearest.id && isGrasping) {
+            } else if (!basicGraspArmed || basicGraspCandidate !== nearest.id || openPrep || isGrasping) if (!xmas6 || !isGrasping || basicGraspArmed && basicGraspCandidate === nearest.id) if (!level5ReadyAlwaysEnabled() || !isGrasping || basicGraspArmed && basicGraspCandidate === nearest.id) if (basicGraspArmed && basicGraspCandidate === nearest.id && isGrasping) {
                 basicGraspStart || (basicGraspStart = now, isLevel67GestureMode());
                 const pct = Math.min(100, Math.round((now - basicGraspStart) / GRASP_HOLD_MS * 100));
                 now - basicGraspStart >= GRASP_HOLD_MS ? (basicArriveId = "", basicArriveStart = 0, 
@@ -16542,7 +17197,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 nearest.label, updateHUD(), basicOpenStart = 0, basicGraspStart = 0, basicGraspCandidate = "", 
                 basicGraspArmed = !1, basicContactCandidate = "", basicContactUntil = 0, setActionPrompt(graspPrompt("carry"), affectedDirectionLabel())) : setActionPrompt(graspPrompt("hold"), pct + "%");
             } else basicOpenStart = 0, basicGraspStart = 0, basicGraspArmed = !1, setActionPrompt(pickupArmPrompt(), isLevel6Chopsticks() ? "穩定張開後再合埋夾起" : isLevel67GestureMode() ? graspPrompt("hold") : "再輕輕合手"); else basicOpenStart = 0, 
-            basicGraspStart = 0, directContact && function(item, x, y, still, now) {
+            basicGraspStart = 0, function(item, dist, now) {
+                const touching = !!(item && dist <= (item.r || 60) + LEVEL5_RESTING_FIST_REACH);
+                if (!level5ReadyAlwaysEnabled() || !touching || !isGrasping) return level5BasicRest.id = "", 
+                level5BasicRest.since = 0, !1;
+                level5BasicRest.id !== item.id && (level5BasicRest.id = item.id, level5BasicRest.since = now);
+                const rested = now - level5BasicRest.since;
+                return rested >= LEVEL5_RESTING_FIST_SLOW_MS || rested >= LEVEL5_RESTING_FIST_MS && isStill(now);
+            }(nearest, dist(cursorX, cursorY, nearest.x, nearest.y), now) ? (basicGraspArmed = !0, 
+            basicArriveArmed = !1, basicGraspCandidate = nearest.id) : basicGraspArmed = !1, 
+            setActionPrompt(pickupArmPrompt(), "再輕輕合手"); else basicOpenStart = 0, basicGraspStart = 0, 
+            directContact && function(item, x, y, still, now) {
                 const l6 = xmasStory.l6;
                 return !item || xmas5OverTree({
                     x: x,
@@ -16852,7 +17517,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 return r >= 1 ? dealText("佈置聖誕樹：今次佈置好 " + r + " 棵聖誕樹" + (xmasStory.small ? stars > 0 ? "，仲幫細聖誕樹掛咗 " + stars + " 粒星星" : "" : part > 0 ? "，第 " + (r + 1) + " 棵掛咗 " + part + " 件" : "") + "。" + autoZh + "聖誕快樂！", "Christmas tree: " + r + " tree" + (r > 1 ? "s" : "") + " decorated today" + (xmasStory.small ? stars > 0 ? ", plus " + stars + " star" + (stars > 1 ? "s" : "") + " on the small tree" : "" : part > 0 ? "; tree " + (r + 1) + " has " + part + " decoration" + (part > 1 ? "s" : "") : "") + "." + autoEn + " Merry Christmas!") : dealText("佈置聖誕樹：今次掛咗 " + part + " 件（一棵樹 " + XMAS_TREE_REPS + " 件），聖誕樹已經開燈。" + autoZh, "Christmas tree: " + part + " of " + XMAS_TREE_REPS + " decorations hung today, and the tree lights are on." + autoEn);
             }() : "";
             xmasLine && (dealSummary.hidden = !1, dealSummary.textContent = xmasLine);
-            const roundLine = isSupermarketTheme() ? shopStory.rounds <= 0 ? "" : "去超市買餸：今次完成咗 " + shopStory.rounds + " 轉（由入超市買餸到返屋企收好）" + (shopStory.repsDone > 0 ? "，第 " + (shopStory.rounds + 1) + " 轉做到一半，下次繼續。" : "。") : isLevel6DigiflexTask() ? function() {
+            const teaLine = isTeaServeGame() ? function() {
+                const n = teaServe.placed, m = yumCha.bills;
+                return teaServeBowls() ? n > 0 && m > 0 ? dealText("茶樓：今次夾咗 " + n + " 件點心畀屋企人，埋咗 " + m + " 次單。", "Tea house: " + n + " pieces of dim sum served and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("茶樓：今次夾咗 " + n + " 件點心畀屋企人。", "Tea house: " + n + (n > 1 ? " pieces" : " piece") + " of dim sum served today.") : dealText("茶樓：差少少就夾到第一件，下次繼續。", "Tea house: almost served the first piece. Continue next time.") : n > 0 && m > 0 ? dealText("茶樓：今次送咗 " + n + " 籠點心畀屋企人，埋咗 " + m + " 次單。", "Tea house: " + n + " baskets of dim sum served and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("茶樓：今次送咗 " + n + " 籠點心畀屋企人。", "Tea house: " + n + (n > 1 ? " baskets" : " basket") + " of dim sum served today.") : dealText("茶樓：差少少就送到第一籠，下次繼續。", "Tea house: almost served the first basket. Continue next time.");
+            }() : "";
+            teaLine && (dealSummary.hidden = !1, dealSummary.textContent = teaLine);
+            const roundLine = isSupermarketTheme() || isShop5Game() ? shopStory.rounds <= 0 ? "" : "去超市買餸：今次完成咗 " + shopStory.rounds + " 轉（由入超市買餸到返屋企收好）" + (shopStory.repsDone > 0 ? "，第 " + (shopStory.rounds + 1) + " 轉做到一半，下次繼續。" : "。") : isLevel6DigiflexTask() ? function() {
                 if (cook.rounds <= 0) return "";
                 const started = !cook.done && (cook.idx > 0 || cook.reps > 0);
                 return "煮蛋炒飯：今次煮好 " + cook.rounds + " 碟" + (started ? "，第 " + (cook.rounds + 1) + " 碟做到第 " + (cook.idx + 1) + " 步，下次繼續。" : "。");
@@ -16915,7 +17585,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     const ADV_THEMES = [ "mahjong", "cards", "cooking", "flowers", "laundry" ], LEVEL6_SHARED_LEVEL5_THEMES = [ "flowers", "cards", "mahjong" ];
     function usesAdvancedThemeModule(id) {
         const theme = id || state.theme;
-        return !(!isLevel6() || !LEVEL6_SHARED_LEVEL5_THEMES.includes(theme)) || !("cooking" !== theme || !isLevel6DigiflexTask()) || !("peg_laundry" !== theme || !isLaundryPegStoryGame()) || !isGrossTabletop() && function(id) {
+        return !(!isLevel6() || !LEVEL6_SHARED_LEVEL5_THEMES.includes(theme)) || !(theme !== state.theme || !isTeaServeGame()) || "supermarket" === theme && "5" === state.level || !("cooking" !== theme || !isLevel6DigiflexTask()) || !("peg_laundry" !== theme || !isLaundryPegStoryGame()) || !isGrossTabletop() && function(id) {
             return ADV_THEMES.indexOf(id || state.theme) >= 0;
         }(theme);
     }
@@ -17245,6 +17915,248 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const r = Math.max(0, (item.r || 0) + margin), left = zone.x - zone.w / 2, right = zone.x + zone.w / 2, top = zone.y - zone.h / 2, bottom = zone.y + zone.h / 2, nearestX = Math.max(left, Math.min(cursorX, right)), nearestY = Math.max(top, Math.min(cursorY, bottom));
         return Math.hypot(cursorX - nearestX, cursorY - nearestY) <= r;
     }
+    function shop5Zone(dst) {
+        const reach = dst.r + .06 * Math.min(gameCanvas.width, gameCanvas.height);
+        return {
+            id: "shop5-dst",
+            x: dst.x,
+            y: dst.y,
+            w: 2 * reach,
+            h: 2 * reach
+        };
+    }
+    function shop5Place(from) {
+        const st = shopCurrentStep();
+        return !(!st || "rep" !== st.kind || "idle" !== shopStory.anim.phase || (shop5.carrying = !1, 
+        shop5.pct = 0, shop5.placed++, shop5.lastAt = null, shop5.onDst = !1, shop5.realAt = 0, 
+        shop5.dropFrom = from ? {
+            x: shop5Flip() ? gameCanvas.width - from.x : from.x,
+            y: from.y
+        } : null, picker.reset(), updatePublicPatientVoiceGuide({
+            phase: "drop"
+        }), startSupermarketAction(), score += 10, correctCount++, updateHUD(), 0));
+    }
+    const TEA_SERVE_NAMES = [ [ "婆婆", "Grandma" ], [ "公公", "Grandpa" ], [ "媽媽", "Mum" ], [ "弟弟", "The boy" ] ], TEA_SERVE_TRAY = 1, TEA_SERVE_REACT_MS = 1500, TEA_SERVE_FLY_MS = 320, TEA_SERVE_PICK_K = 1.3, TEA_SERVE_BUBBLE_FONT = 1.3, TEA_SERVE_PIECES = [ "hargau", "siumai", "charsiu_bao", "beef_balls", "egg_tart", "custard_bun", "lava_bun", "spring_roll", "xiao_long_bao", "layer_cake", "charsiu_puff", "sponge_cake" ], teaServePieceImgs = {}, teaServe = {
+        phase: "play",
+        phaseAt: 0,
+        tray: [],
+        trayAt: [],
+        next: 0,
+        carrying: !1,
+        lastAt: null,
+        onDst: !1,
+        pct: 0,
+        backs: 0,
+        placed: 0,
+        say: 0,
+        last: null,
+        spokenKey: "",
+        pieceBag: null,
+        piecePos: 0
+    };
+    function teaServeBowls() {
+        return !isGraspStyleMode();
+    }
+    function teaServePieceImage(id) {
+        let im = teaServePieceImgs[id];
+        return im || (im = new Image, im.src = "img/dimsum_piece/" + id + ".png", teaServePieceImgs[id] = im), 
+        im;
+    }
+    function teaServePiece(ctx, id, cx, cy, w, by) {
+        const im = teaServePieceImage(id);
+        if (!im.complete || !im.naturalWidth) return yumChaSprite(ctx, id, cx, "bottom" === by ? cy - .45 * w : cy, w, 1);
+        const h = w * im.naturalHeight / im.naturalWidth;
+        return ctx.drawImage(im, cx - w / 2, "bottom" === by ? cy - h : cy - h / 2, w, h), 
+        !0;
+    }
+    function isDimsumServeChoice() {
+        return "5" === state.level && "dimsum" === state.theme || "67" === state.level && "chopstick_dimsum" === state.theme;
+    }
+    function isTeaServeGame() {
+        return isDimsumServeChoice() && !0 === state.dimsumServe;
+    }
+    function teaServeNewTable() {
+        if (beginYumChaTable(), teaServeBowls()) {
+            const T = teaServe;
+            if (!T.pieceBag || T.piecePos + 6 > T.pieceBag.length) {
+                const last = {};
+                (T.pieceBag || []).slice(-6).forEach(id => {
+                    last[id] = 1;
+                });
+                const o = hkCardShuffle(TEA_SERVE_PIECES.length).map(i => TEA_SERVE_PIECES[i]);
+                T.pieceBag = o.filter(id => !last[id]).concat(o.filter(id => last[id])), T.piecePos = 0;
+            }
+            const table = T.pieceBag.slice(T.piecePos, T.piecePos + 6).map(id => YUM_CHA_DISHES.find(d => d.id === id)).filter(Boolean);
+            6 === table.length && (T.piecePos += 6, yumCha.table = table, table.forEach(d => {
+                yumChaImage(d.id), teaServePieceImage(d.id);
+            }));
+        }
+        const now = nowMs();
+        teaServe.tray = [], teaServe.trayAt = [];
+        for (let i = 0; i < TEA_SERVE_TRAY; i++) teaServe.tray.push(yumCha.order[i]), teaServe.trayAt.push(now);
+        teaServe.next = TEA_SERVE_TRAY, teaServe.phase = "play", teaServe.phaseAt = now, 
+        teaServe.carrying = !1, teaServe.lastAt = null, teaServe.last = null, picker.reset();
+    }
+    function teaServeGeometry(cw, ch) {
+        const land = cw >= ch, bowls = teaServeBowls(), g = yumChaGeometry(cw, ch);
+        if (land) {
+            const sheetW = Math.max(7.2 * g.font, Math.min(g.sheet.w, 8 * g.font));
+            g.sheet.x = cw - sheetW - g.pad, g.sheet.w = sheetW, g.sheet.y += 30 * g.cssScale, 
+            g.sheet.h = ch - g.sheet.y - g.pad, g.sw = g.sheet.x - .6 * g.pad;
+        } else {
+            const d = 86 * g.cssScale;
+            g.sheet.x += d, g.sheet.w -= d;
+        }
+        g.scx = g.sx + g.sw / 2;
+        const n = YUM_CHA_FAMILY.length, sw = g.sw, bubH = 2.62 * g.font, headTop = g.top + bubH, lowMax = land ? .895 * ch : Math.min(g.sceneBottom - .3 * g.pad, .795 * ch), slotW = .96 * sw / n, memberX = i => g.sx + .02 * sw + slotW * (i + .5);
+        let fh = Math.max(30, Math.min((lowMax - headTop) / 2.02, 1.12 * slotW / .76)), L = null;
+        for (let pass = 0; pass < 4; pass++) {
+            const tableTop = headTop + .8 * fh, tableRx = 1.25 * sw, tableRy = Math.max(40, .92 * (ch - tableTop)), tableCy = tableTop + tableRy, edgeY = x => tableCy - tableRy * Math.sqrt(Math.max(0, 1 - Math.pow((x - g.scx) / tableRx, 2))), members = [];
+            let placeLow = tableTop;
+            for (let i = 0; i < n; i++) {
+                const x = memberX(i), e = edgeY(x), m = {
+                    x: x,
+                    bottom: e + .2 * fh,
+                    h: fh,
+                    edge: e,
+                    spotY: e + fh * (bowls ? .13 : .17),
+                    placeBottom: e + .34 * fh
+                };
+                members.push(m), placeLow = Math.max(placeLow, m.placeBottom);
+            }
+            const r = Math.max(24, Math.min(.4 * fh, .15 * sw)), y = placeLow + .03 * fh + r;
+            if (L = {
+                tableTop: tableTop,
+                tableRx: tableRx,
+                tableRy: tableRy,
+                tableCy: tableCy,
+                members: members,
+                r: r,
+                y: y
+            }, y + r <= lowMax + .5 || fh <= 30) break;
+            fh = Math.max(30, fh * (lowMax - headTop) / (y + r - headTop));
+        }
+        const gap = Math.min(.31 * sw, 2.25 * L.r);
+        return g.ringRx = Math.min(.62 * slotW, .56 * fh), g.ringRy = .42 * fh, g.ringDy = .26 * fh, 
+        g.bubH = bubH, g.slotW = slotW, g.fh = fh, g.ds = .46 * fh, g.bowlW = .52 * fh, 
+        g.tableTop = L.tableTop, g.tableRx = L.tableRx, g.tableRy = L.tableRy, g.tableCy = L.tableCy, 
+        g.members = L.members, g.bigX = g.scx, g.bigH = 2 * L.r, g.bigY = L.y + .05 * L.r, 
+        g.bigW = ((TEA_SERVE_TRAY - 1) / 2 * gap + 1.35 * L.r) / .78, {
+            g: g,
+            r: L.r,
+            pr: L.r * TEA_SERVE_PICK_K,
+            y: L.y,
+            bowls: bowls,
+            x: i => g.scx + (i - (TEA_SERVE_TRAY - 1) / 2) * gap
+        };
+    }
+    function teaServeSpot(G, member, k, total) {
+        const g = G.g, m = g.members[member], two = (total || 1) > 1;
+        return G.bowls ? {
+            x: m.x + (two ? (0 === k ? -.105 : .105) * g.fh : 0),
+            y: m.spotY + .17 * g.bowlW * .38 + (two && k > 0 ? .012 * g.fh : 0)
+        } : {
+            x: m.x + (two ? (0 === k ? -.3 : .3) * g.ds : 0),
+            y: m.spotY + (two && k > 0 ? .06 * g.ds : 0)
+        };
+    }
+    function teaServeWanted(G) {
+        if (yumCha.served >= 6) return null;
+        const slot = yumCha.order[yumCha.served], pos = teaServe.tray.indexOf(slot), dish = yumCha.table[slot];
+        if (!dish || pos < 0) return null;
+        const out = {
+            slot: slot,
+            pos: pos,
+            dish: dish,
+            member: yumCha.served % YUM_CHA_FAMILY.length,
+            id: "tea-" + yumCha.tableNo + "-" + slot
+        };
+        return G && (out.x = G.x(pos), out.y = G.y), out;
+    }
+    function teaServeOrderText(w) {
+        return w ? dealText("我想食" + w.dish.zh, "I would like " + w.dish.en) : "";
+    }
+    function teaServeRing(G, member) {
+        const g = G.g, m = g.members[member], lim = 1.1 * g.ringRx + .3 * g.pad;
+        return {
+            x: Math.max(g.sx + lim, Math.min(g.sx + g.sw - lim, m.x)),
+            y: m.edge + g.ringDy,
+            rx: g.ringRx,
+            ry: g.ringRy
+        };
+    }
+    const TEA_SERVE_NO_ZONE = {
+        type: "tea_serve",
+        x: -1e6,
+        y: -1e6,
+        w: 1,
+        h: 1
+    };
+    function drawTeaServeRing(ctx, x, y, r, m, ry) {
+        const pulse = .5 + .5 * Math.sin(nowMs() / 190), k = 1.02 + .08 * pulse;
+        ctx.save(), ctx.beginPath(), ctx.ellipse(x, y, r * k, (ry || r) * k, 0, 0, 2 * Math.PI), 
+        ctx.fillStyle = "rgba(255,226,122," + (.16 + .16 * pulse) + ")", ctx.fill(), ctx.setLineDash([ .03 * m, .018 * m ]), 
+        ctx.lineWidth = Math.max(6, .011 * m), ctx.strokeStyle = "rgba(255,255,255,0.95)", 
+        ctx.stroke(), ctx.lineWidth = Math.max(3.5, .0065 * m), ctx.strokeStyle = "#E07B39", 
+        ctx.stroke(), ctx.restore();
+    }
+    function teaServeBubbleBox(ctx, G, member, text, pic) {
+        const g = G.g, m = g.members[member], f = g.font;
+        ctx.save(), ctx.font = "900 " + Math.round(f * TEA_SERVE_BUBBLE_FONT) + 'px "PingFang TC","Noto Sans TC",sans-serif';
+        const tw = ctx.measureText(text || "").width;
+        ctx.restore();
+        const h = g.bubH - .62 * f, ps = pic ? .94 * h : 0, w = Math.min(g.sw - .8 * g.pad, Math.max(3.4 * f, tw + ps + f * (pic ? 1.5 : 1.3))), x = Math.max(g.sx + .4 * g.pad + w / 2, Math.min(g.sx + g.sw - .4 * g.pad - w / 2, m.x)), y = g.top + h / 2 + .06 * f;
+        return {
+            x: x,
+            y: y,
+            w: w,
+            h: h,
+            ps: ps,
+            tw: Math.min(tw, w - ps - f * (pic ? 1.5 : 1.3) + .5),
+            tipX: Math.max(x - w / 2 + .9 * f, Math.min(x + w / 2 - .9 * f, m.x)),
+            tipY: Math.max(y + h / 2 + .3 * f, m.bottom - m.h - .04 * f)
+        };
+    }
+    function drawTeaServeBubble(ctx, G, box, text, dishId, edge) {
+        const f = G.g.font, t = .45 * f, by = box.y + box.h / 2;
+        ctx.save(), ctx.fillStyle = "#FFFFFF", ctx.strokeStyle = edge || "#1A6B5A", ctx.lineWidth = Math.max(3, .12 * f), 
+        ctx.lineJoin = "round", ctx.beginPath(), ctx.moveTo(box.tipX - t, by - 1), ctx.lineTo(box.tipX, box.tipY), 
+        ctx.lineTo(box.tipX + t, by - 1), ctx.closePath(), ctx.fill(), ctx.stroke(), rrPath(ctx, box.x - box.w / 2, box.y - box.h / 2, box.w, box.h, Math.min(.45 * box.h, .9 * f)), 
+        ctx.fill(), ctx.stroke(), ctx.fillStyle = "#FFFFFF", ctx.fillRect(box.tipX - .8 * t, by - .12 * f, 1.6 * t, .22 * f);
+        const total = box.ps + (box.ps ? .25 * f : 0) + box.tw, x0 = box.x - total / 2;
+        dishId && box.ps && yumChaSprite(ctx, dishId, x0 + box.ps / 2, box.y, box.ps, 1), 
+        text && (ctx.fillStyle = "#B3402A", ctx.textAlign = "left", ctx.textBaseline = "middle", 
+        ctx.font = "900 " + Math.round(f * TEA_SERVE_BUBBLE_FONT) + 'px "PingFang TC","Noto Sans TC",sans-serif', 
+        ctx.fillText(text, x0 + box.ps + (box.ps ? .25 * f : 0), box.y + .04 * box.h, box.tw)), 
+        ctx.restore();
+    }
+    function drawTeaServeBowl(ctx, x, rimY, w, part) {
+        const rx = w / 2, ry = .17 * w, depth = .36 * w;
+        if (ctx.save(), "back" === part) {
+            ctx.fillStyle = "rgba(60,30,10,0.18)", ctx.beginPath(), ctx.ellipse(x, rimY + depth + .03 * w, .74 * rx, .5 * ry, 0, 0, 2 * Math.PI), 
+            ctx.fill(), ctx.fillStyle = "#FFFFFF", ctx.beginPath(), ctx.ellipse(x, rimY, rx, ry, 0, 0, 2 * Math.PI), 
+            ctx.fill();
+            const inner = ctx.createLinearGradient(0, rimY - ry, 0, rimY + ry);
+            inner.addColorStop(0, "#CFD8DF"), inner.addColorStop(1, "#F4F7F9"), ctx.fillStyle = inner, 
+            ctx.beginPath(), ctx.ellipse(x, rimY + .1 * ry, .9 * rx, .82 * ry, 0, 0, 2 * Math.PI), 
+            ctx.fill(), ctx.strokeStyle = "#2F6DB5", ctx.lineWidth = Math.max(2, .035 * w), 
+            ctx.beginPath(), ctx.ellipse(x, rimY, rx, ry, 0, 0, 2 * Math.PI), ctx.stroke();
+        } else {
+            ctx.beginPath(), ctx.moveTo(x - rx, rimY), ctx.ellipse(x, rimY, rx, ry, 0, Math.PI, 0, !0), 
+            ctx.bezierCurveTo(x + .96 * rx, rimY + .62 * depth, x + .64 * rx, rimY + .97 * depth, x + .36 * rx, rimY + depth), 
+            ctx.lineTo(x - .36 * rx, rimY + depth), ctx.bezierCurveTo(x - .64 * rx, rimY + .97 * depth, x - .96 * rx, rimY + .62 * depth, x - rx, rimY), 
+            ctx.closePath();
+            const body = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
+            body.addColorStop(0, "#E6EBEF"), body.addColorStop(.35, "#FFFFFF"), body.addColorStop(1, "#DCE3E8"), 
+            ctx.fillStyle = body, ctx.fill(), ctx.lineWidth = Math.max(1.5, .016 * w), ctx.strokeStyle = "rgba(110,125,140,0.55)", 
+            ctx.stroke(), ctx.fillStyle = "#CBD3DA", rrPath(ctx, x - .36 * rx, rimY + depth - 1, .72 * rx, .045 * w, .015 * w), 
+            ctx.fill(), ctx.strokeStyle = "#2F6DB5", ctx.lineWidth = Math.max(2, .035 * w), 
+            ctx.beginPath(), ctx.ellipse(x, rimY, rx, ry, 0, 0, Math.PI, !1), ctx.stroke(), 
+            ctx.lineWidth = Math.max(1.5, .02 * w), ctx.beginPath(), ctx.ellipse(x, rimY + .3 * depth, .93 * rx, .95 * ry, 0, .12 * Math.PI, .88 * Math.PI, !1), 
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
     let heldPromptKey = "";
     function plainHeldWhere() {
         return "cards" === advCurrent || "mahjong" === advCurrent ? "擺去放牌區" : "flowers" === advCurrent ? isLevel6() ? "擺去花瓶" : "擺入花瓶" : "laundry" === advCurrent ? "擺入同色嘅籃" : "擺過去";
@@ -17275,7 +18187,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         for (const it of items) {
             if (it.gone) continue;
             const d = Math.hypot(cursorX - it.x, cursorY - it.y);
-            d <= pickupContactRadius(it.r || 60, selTol()) && d < bd && (bd = d, best = it);
+            d <= pickupContactRadius(it.r || 60, selTol()) + level5EasyReach() && d < bd && (bd = d, 
+            best = it);
         }
         return best;
     }
@@ -17330,7 +18243,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     phase: "held",
                     item: held,
                     zones: releaseZone ? [ releaseZone ] : [],
-                    onTarget: !(!releaseZone || !heldItemTouchesZone(held, releaseZone)),
+                    onTarget: !(!releaseZone || !heldItemTouchesZone(held, releaseZone, level5EasyReach())),
                     stillGrasped: !handReleasedOrOpen(),
                     cursorY: cursorY
                 }), releaseZone && level6AutoPlaceEnabled() && pointInsideZone(cursorX, cursorY, releaseZone)) {
@@ -17356,7 +18269,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         this.graspId = null, this.pct = 0, this.postReleaseOpenStart = level5PostReleaseOpenMs() ? now : 0, 
                         updatePublicPatientVoiceGuide({
                             phase: "drop"
-                        }), !releaseZone || heldItemTouchesZone(held, releaseZone) ? id : "__invalid__";
+                        }), !releaseZone || heldItemTouchesZone(held, releaseZone, level5EasyReach()) ? id : "__invalid__";
                     }
                 } else this.relStart > 0 && this.relLastOpenAt > 0 && now - this.relLastOpenAt <= 100 ? this.relPauseAt || (this.relPauseAt = now) : (this.relStart = 0, 
                 this.relPauseAt = 0, this.relLastOpenAt = 0);
@@ -17521,7 +18434,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 z = zz;
                 break;
             }
-            if (updatePublicPatientVoiceGuide({
+            if (z || (z = function(item, zones) {
+                const ease = level5EasyReach();
+                if (!ease || !item || !zones) return null;
+                let best = null, bd = 1 / 0;
+                for (const zz of zones) {
+                    if (!heldItemTouchesZone(item, zz, ease)) continue;
+                    const nx = Math.max(zz.x - zz.w / 2, Math.min(cursorX, zz.x + zz.w / 2)), ny = Math.max(zz.y - zz.h / 2, Math.min(cursorY, zz.y + zz.h / 2)), d = Math.hypot(cursorX - nx, cursorY - ny);
+                    d < bd && (bd = d, best = zz);
+                }
+                return best;
+            }(carriedItem, zones)), updatePublicPatientVoiceGuide({
                 phase: "held",
                 item: carriedItem,
                 zones: zones,
@@ -17565,6 +18488,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             return ev;
         }
     };
+    level5KeepReady(picker), level5KeepReady(carrier);
     let poseLandmarker = null, poseLoading = null, poseFailed = !1, lastPoseLm = null, lastPoseTs = 0, lastPoseWorldLm = null, lastPoseFrameGeneration = -1, lastPoseAttemptFrameGeneration = -1;
     function resetGamePoseFrameAdmission() {
         lastPoseLm = null, lastPoseWorldLm = null, lastPoseTs = 0, lastPoseFrameGeneration = -1, 
@@ -19103,18 +20027,22 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function advDrawCursor(ctx, pct) {
         if (!level6CursorLive()) {
             const last = level6LastSeenCursorPoint();
-            return void (last && drawPublicLevel6ClosedPinchCursor(ctx, last.x, last.y, last.grasping ? LEVEL6_LAST_SEEN_CURSOR_ALPHA.pinch : LEVEL6_LAST_SEEN_CURSOR_ALPHA.relaxed, last.grasping));
+            return last && drawPublicLevel6ClosedPinchCursor(ctx, last.x, last.y, last.grasping ? LEVEL6_LAST_SEEN_CURSOR_ALPHA.pinch : LEVEL6_LAST_SEEN_CURSOR_ALPHA.relaxed, last.grasping), 
+            void level5DrawLastSeenHand(ctx, !0);
         }
         if (level6CursorAlwaysShown() && level6CursorLive() && (level6LastSeenCursor = {
             x: cursorX,
             y: cursorY,
             grasping: !!isGrasping
+        }), level5SteadyPicture() && level6CursorLive() && (level5LastSeenHand = {
+            x: cursorX,
+            y: cursorY
         }), level6QuickReadyEnabled() && level6CursorLive() && !picker.heldId && (pct = 1), 
         !level5ReadyAlwaysEnabled() || !level6CursorLive() || picker.heldId || carrier.heldId || picker.postReleaseOpenStart || carrier.postReleaseOpenStart || (pct = 1), 
         ctx.save(), isGraspStyleMode()) {
             if (isPatientVisualCueMode()) {
-                const handEmoji = isGrasping ? "✊🏻" : "✋🏻", closedHandSize = isLevel6() ? Math.max(210, Math.min(280, .27 * Math.min(gameCanvas.width, gameCanvas.height))) : Math.max(104, Math.min(124, .16 * Math.min(gameCanvas.width, gameCanvas.height))), handSize = isGrasping ? closedHandSize : 1.5 * closedHandSize;
-                isLevel6() ? drawPublicLevel6ClosedPinchCursor(ctx, cursorX, cursorY, isGrasping ? .84 : .72) : (ctx.globalAlpha = isGrasping ? .98 : .88, 
+                const fistShown = level5SteadyPicture() ? level5Holding() : isGrasping, handEmoji = fistShown ? "✊🏻" : "✋🏻", closedHandSize = isLevel6() ? Math.max(210, Math.min(280, .27 * Math.min(gameCanvas.width, gameCanvas.height))) : Math.max(104, Math.min(124, .16 * Math.min(gameCanvas.width, gameCanvas.height))), handSize = fistShown ? closedHandSize : 1.5 * closedHandSize;
+                isLevel6() ? drawPublicLevel6ClosedPinchCursor(ctx, cursorX, cursorY, isGrasping ? .84 : .72) : (ctx.globalAlpha = fistShown ? .98 : .88, 
                 ctx.font = `${Math.round(handSize)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`, 
                 ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(handEmoji, cursorX, cursorY + .03 * handSize));
             } else ctx.beginPath(), ctx.arc(cursorX, cursorY, isGrasping ? 28 : 30, 0, 2 * Math.PI), 
@@ -19144,7 +20072,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         d.keep && d.keep.classList.remove("show"), cook.active = cards.active = laundry.active = flowers.active = mj.active = !1;
         const motionGuide = document.getElementById("cookMotionGuide");
         motionGuide && (motionGuide.classList.remove("show"), motionGuide.setAttribute("aria-hidden", "true")), 
-        advCurrent = null, level6LastSeenCursor = null, promptRulesEnabled = !0, setPromptSlot("rules");
+        advCurrent = null, level6LastSeenCursor = null, level5LastSeenHand = null, promptRulesEnabled = !0, 
+        setPromptSlot("rules");
     }
     function dimsumReward() {
         const nextTier = correctCount < 5 ? 5 : correctCount < 10 ? 10 : correctCount < 15 ? 15 : correctCount < 20 ? 20 : null;
@@ -19280,7 +20209,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v152-20261204-laundry5-story-flowers";
+  const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
