@@ -436,6 +436,9 @@ html[data-screen="game"] .language-switcher{ top:max(68px,calc(env(safe-area-ins
   text-shadow:0 3px 0 rgba(255,255,255,.75);
 }
 #feedbackOverlay.correct-feedback{ color:#18864b; text-shadow:0 7px 18px rgba(0,0,0,.28); }
+/* v154 放錯：唔出交叉，改為一句打氣 */
+#keepGoingOverlay{ display:none; position:absolute; inset:0; z-index:40; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity .15s; }
+#keepGoingOverlay span{ padding:.25em .7em; border-radius:999px; background:rgba(255,255,255,.94); color:#18864b; font-weight:800; font-size:clamp(40px,7vw,92px); line-height:1.2; box-shadow:0 8px 24px rgba(0,0,0,.22); white-space:nowrap; }
 @media (max-width:600px) and (orientation:portrait){
   .game-stage.shoulder-flexion-game .prompt-zone{ padding-left:276px; }
 }
@@ -1518,33 +1521,29 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       </div>
     </div>
     <div class="card collapsible collapsed" id="laundry5PlayCard" data-accordion="laundry5-play" hidden>
-      <h2><span>洗衫玩法</span>
-        <span class="selected-preview" id="preview-laundry5-play">同色衫籃</span></h2>
+      <h2><span>洗衫</span>
+        <span class="selected-preview" id="preview-laundry5-play">衣物分類</span></h2>
       <div class="card-body">
         <div class="option-row" id="laundry5PlayOptions">
-          <button class="option-btn selected" type="button" data-laundry5-play="colour">
-            同色衫籃（預設）
-            <small>攞起件衫，放入同色嘅籃</small>
-          </button>
           <button class="option-btn" type="button" data-laundry5-play="story">
-            洗衫晾衫
-            <small>入洗衣機 → 晾衫 → 收衫 → 摺衫 → 入衣櫃；揸拳頭攞起，打開隻手放低</small>
+            晾衫
+          </button>
+          <button class="option-btn selected" type="button" data-laundry5-play="colour">
+            衣物分類
           </button>
         </div>
       </div>
     </div>
     <div class="card collapsible collapsed" id="dimsumServeCard" data-accordion="dimsum-serve" hidden>
-      <h2><span>點心玩法</span>
-        <span class="selected-preview" id="preview-dimsum-serve">原本玩法</span></h2>
+      <h2><span>點心</span>
+        <span class="selected-preview" id="preview-dimsum-serve">點心分類</span></h2>
       <div class="card-body">
         <div class="option-row" id="dimsumServeOptions">
-          <button class="option-btn selected" type="button" data-dimsum-serve="classic">
-            原本玩法（預設）
-            <small id="dimsumServeClassicHint">攞起點心，放去同款蒸籠</small>
-          </button>
           <button class="option-btn" type="button" data-dimsum-serve="teahouse">
-            茶樓
-            <small id="dimsumServeTeahouseHint">同屋企人飲茶：邊個想食，就攞畀邊個</small>
+            <span id="dimsumServeTeahouseName">飲茶</span>
+          </button>
+          <button class="option-btn selected" type="button" data-dimsum-serve="classic">
+            <span id="dimsumServeClassicName">點心分類</span>
           </button>
         </div>
       </div>
@@ -1720,7 +1719,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <h1 style="font-size:20px;">相機校準</h1>
       </div>
       <div class="calib-info">
-        <span class="pixel-count" id="pixelCount" aria-live="polite">尚未偵測</span>
+        <span class="pixel-count" id="pixelCount" aria-live="polite">鏡頭對緊…</span>
       </div>
       <div class="calib-hint" id="calibHint">
         鏡頭對準
@@ -1788,6 +1787,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
   <div id="screen-game" class="screen">
     <div class="game-stage">
       <div id="feedbackOverlay" style="display:none;position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:180px;opacity:0;transition:opacity 0.15s;"></div>
+      <div id="keepGoingOverlay" aria-hidden="true"><span></span></div>
       <div id="targetHoldOverlay" class="target-hold-overlay" role="status" aria-live="assertive" aria-hidden="true">
         <span id="targetHoldNumber" class="target-hold-number">5</span>
       </div>
@@ -8330,7 +8330,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const enabled = isLaundry5PlayChoice();
         if (card.hidden = !enabled, !enabled) return;
         const key = !0 === state.laundry5Story ? "story" : "colour";
-        document.getElementById("preview-laundry5-play").textContent = "story" === key ? "洗衫晾衫" : "同色衫籃", 
+        document.getElementById("preview-laundry5-play").textContent = "story" === key ? "晾衫" : "衣物分類", 
         document.querySelectorAll("#laundry5PlayOptions [data-laundry5-play]").forEach(button => {
             const selected = button.dataset.laundry5Play === key;
             button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
@@ -8365,10 +8365,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if (!card) return;
         const enabled = isDimsumServeChoice();
         if (card.hidden = !enabled, !enabled) return;
-        const key = !0 === state.dimsumServe ? "teahouse" : "classic", six = "67" === state.level;
-        document.getElementById("preview-dimsum-serve").textContent = "teahouse" === key ? "茶樓" : "原本玩法", 
-        document.getElementById("dimsumServeClassicHint").textContent = six ? "用筷子夾點心，放去隻碟" : "攞起點心，放去同款蒸籠", 
-        document.getElementById("dimsumServeTeahouseHint").textContent = six ? "同屋企人飲茶：邊個想食，就用筷子夾畀邊個" : "同屋企人飲茶：邊個想食，就攞畀邊個；揸拳頭攞起，打開隻手放低", 
+        const key = !0 === state.dimsumServe ? "teahouse" : "classic", names = "67" === state.level ? {
+            classic: "夾點心",
+            teahouse: "飲茶"
+        } : {
+            classic: "點心分類",
+            teahouse: "飲茶"
+        };
+        document.getElementById("preview-dimsum-serve").textContent = names[key], document.getElementById("dimsumServeClassicName").textContent = names.classic, 
+        document.getElementById("dimsumServeTeahouseName").textContent = names.teahouse, 
         document.querySelectorAll("#dimsumServeOptions [data-dimsum-serve]").forEach(button => {
             const selected = button.dataset.dimsumServe === key;
             button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
@@ -8651,7 +8656,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         document.getElementById("calibOpenCheck").style.display = showHandChecks ? "block" : "none", 
         document.getElementById("calibCloseCheck").style.display = showHandChecks ? "block" : "none", 
         showScreen("calib"), renderCalibLevelBrief(), document.getElementById("btnStartGame").disabled = !0, 
-        document.getElementById("pixelCount").textContent = "尚未偵測", cameraErrorContext = {
+        document.getElementById("pixelCount").textContent = CALIB_WAIT_TEXT, cameraErrorContext = {
             retry: () => enterCalibrationFlow(),
             back: () => {
                 stopCalibLoop(), stopCamera(), renderActivityLibrary(), showScreen("library");
@@ -8949,7 +8954,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             } else {
                                 const previousOpenTick = c.openTickAt;
                                 c.openTickAt = now, (isLevel6RealToolTask() || isLevel6DigiflexTask()) && Number.isFinite(value) && (c.toolVals = c.toolVals || [], 
-                                c.toolVals.push(value), c.toolVals.length > 240 && c.toolVals.shift()), isLevel6RealToolTask() && Number.isFinite(res.pinchScale) && res.pinchScale >= TOOL_HAND_TOO_CLOSE_SCALE && (hint.textContent = "手太貼近鏡頭，請後移少少，俾成隻手入鏡。");
+                                c.toolVals.push(value), c.toolVals.length > 240 && c.toolVals.shift()), isLevel6RealToolTask() && Number.isFinite(res.pinchScale) && res.pinchScale >= TOOL_HAND_TOO_CLOSE_SCALE && (hint.textContent = "鏡頭要影到成隻手：部機可以擺遠少少。");
                                 const openQualifies = isLevel6RealToolTask() ? function(vals, value) {
                                     if (!Number.isFinite(value)) return !1;
                                     const range = toolCalibRange(vals);
@@ -9029,10 +9034,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     ctx.stroke();
                 } else {
                     if (document.getElementById("pixelCount").textContent = function(res, frame) {
-                        if (frame && !frame.fresh) return calibStall.busy ? "鏡頭畫面停頓，重新連接中…" : "尚未偵測 · 鏡頭畫面停頓";
-                        if (!isLevel6() && "5" !== state.level) return "尚未偵測";
-                        const reason = res && res.reason || "", d = handAdmitDiag;
-                        return "affected-hand-not-detected" === reason && d.hands > 0 ? "size" === d.path ? "尚未偵測 · 見到手，但距離同先前唔同，請保持距離" : "far" === d.path ? "尚未偵測 · 見到手，請回到原位" : "on" === d.check ? "尚未偵測 · 見到手，但未確認係患側（可將「左右手檢查」設為「關」）" : "尚未偵測 · 見到手，請只讓患手入鏡" : "no-hand-detected" === reason ? "尚未偵測 · 未見到手，請將患手放入畫面" : "尚未偵測";
+                        {
+                            if (frame && !frame.fresh) return "鏡頭重新連接緊…";
+                            const d = handAdmitDiag;
+                            return (isLevel6() || "5" === state.level) && "affected-hand-not-detected" === (res && res.reason || "") && d.hands > 0 && "size" !== d.path && "far" !== d.path && "on" === d.check ? CALIB_WAIT_TEXT + "（可將「左右手檢查」設為「關」）" : CALIB_WAIT_TEXT;
+                        }
                     }(res, frame), isGraspStyleMode()) {
                         const c = state.calibration;
                         (Number.isFinite(c.lastSeenAt) && c.lastSeenAt > 0 ? nowMs() - c.lastSeenAt : 1 / 0) > CALIB_DROPOUT_GRACE_MS ? (c.detectedStart = 0, 
@@ -9391,13 +9397,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     reacquireAttempts: 0,
                     busy: !1
                 }, handAdmitDiag.rejected = 0, handAdmitDiag.strict = 0, handAdmitDiag.continuity = 0, 
-                handAdmitDiag.lone = 0, handAdmitDiag.sizeRejected = 0, handAdmitDiag.farRejected = 0, 
-                framePerf.trackMs = 0, framePerf.renderMs = 0, framePerf.frameMs = 0, framePerf.fps = 0, 
-                framePerf.samples = 0, framePerf.longFrames = 0, framePerf.lastAt = 0, cursorX = -1, 
-                cursorY = -1, dotEmaX = -1, dotEmaY = -1, handDetected = !1, posHistory = [], trackingPointHistory = [], 
-                level3Lateral.reset(), level2LateralLastTargetHit = 0, level4Reach.reset(), shoulderFlexionController && (subjectLockHeldLm = null, 
-                subjectLock && subjectLock.begin(), shoulderFlexionController.reset(state.level, state.shoulderTargetDeg), 
-                shoulderFlexionController.setTarget(state.shoulderTargetDeg, state.level), shoulderFlexionController.setHoldDuration(isShoulderFlexionLevel() ? Number(state.dwellMs) / 1e3 : 0), 
+                handAdmitDiag.lone = 0, handAdmitDiag.pair = 0, handAdmitDiag.sizeRejected = 0, 
+                handAdmitDiag.farRejected = 0, framePerf.trackMs = 0, framePerf.renderMs = 0, framePerf.frameMs = 0, 
+                framePerf.fps = 0, framePerf.samples = 0, framePerf.longFrames = 0, framePerf.lastAt = 0, 
+                cursorX = -1, cursorY = -1, dotEmaX = -1, dotEmaY = -1, handDetected = !1, posHistory = [], 
+                trackingPointHistory = [], level3Lateral.reset(), level2LateralLastTargetHit = 0, 
+                level4Reach.reset(), shoulderFlexionController && (subjectLockHeldLm = null, subjectLock && subjectLock.begin(), 
+                shoulderFlexionController.reset(state.level, state.shoulderTargetDeg), shoulderFlexionController.setTarget(state.shoulderTargetDeg, state.level), 
+                shoulderFlexionController.setHoldDuration(isShoulderFlexionLevel() ? Number(state.dwellMs) / 1e3 : 0), 
                 shoulderFlexionController.setExerciseMode(state.shoulderExerciseMode), shoulderFlexionState = shoulderFlexionController.snapshot()), 
                 level4Wipe.reset(), level4DimSumCycle.reset(), level4MiniGames.reset(), level4UpdateCalibrationBar(), 
                 level3RoundVariant = null, level3PreviousVariantType = "", (isLevel3Tabletop() || isShoulderFlexionLevel()) && chooseLevel3RoundVariant(), 
@@ -9508,7 +9515,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const startBtn = document.getElementById("btnStartGame");
             startBtn && (startBtn.disabled = !0);
             const status = document.getElementById("pixelCount");
-            status && (status.textContent = "已重設 · 請患手再次入鏡"), updateCalibrationCopy();
+            status && (status.textContent = "已重設 · " + CALIB_WAIT_TEXT), updateCalibrationCopy();
         }();
     }), document.getElementById("btnCalibForceStart").addEventListener("click", () => {
         console.warn("calibration skipped by therapist (force start)"), beginGameFromCalibration();
@@ -9576,62 +9583,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const v = EN_ITEM_NAMES[zh];
         return v ? Array.isArray(v) ? v[(Number(n) || 1) > 1 ? 1 : 0] : v : "";
     }
-    const TRACK_PROMPTS = {
-        T1: {
-            say: "鏡頭睇唔到隻手，放返入畫面中間。",
-            chip: "睇唔到隻手",
-            en: "The camera cannot see your hand. Bring it back to the middle of the screen.",
-            chipEn: "Hand not seen"
-        },
-        T2: {
-            say: "鏡頭睇唔到膊頭，坐返正中間。",
-            chip: "睇唔到膊頭",
-            en: "The camera cannot see your shoulder. Sit back in the middle.",
-            chipEn: "Shoulder not seen"
-        },
-        T3: {
-            say: "太近鏡頭喇，坐後少少。",
-            chip: "太近",
-            en: "You are too close to the camera. Move back a little.",
-            chipEn: "Too close"
-        },
-        T4: {
-            say: "太遠喇，坐近少少。",
-            chip: "太遠",
-            en: "You are too far from the camera. Move a little closer.",
-            chipEn: "Too far"
-        },
-        T5: {
-            say: "試吓用返{side}手。",
-            chip: "用{side}手",
-            en: "Try using your {side} hand.",
-            chipEn: "Use {side} hand"
-        },
-        T6: {
-            say: "鏡頭睇得唔清楚，隻手定住，等一等。",
-            chip: "鏡頭對緊",
-            en: "The camera is not seeing clearly. Keep your hand still and wait a moment.",
-            chipEn: "Camera adjusting"
-        },
-        T7: {
-            say: "鏡頭重新連接緊，等一等。",
-            chip: "重新連接緊",
-            en: "The camera is reconnecting. Please wait a moment.",
-            chipEn: "Reconnecting"
-        },
-        T8: {
-            say: "請姑娘幫手校返個鏡頭。",
-            chip: "請叫姑娘",
-            en: "Please ask your therapist to adjust the camera.",
-            chipEn: "Ask your therapist"
-        },
-        T9: {
-            say: "見到喇，繼續。",
-            chip: "",
-            en: "I can see you now. Carry on.",
-            chipEn: ""
-        }
-    }, TRACK_HOLD_MS = 3e3, TRACK_COOLDOWN_MS = 15e3, TRACK_ESCALATE_MS = 15e3, TRACK_MAX_SPOKEN = 2, TRACK_DROP_WINDOW_MS = 3e3, TRACK_DROP_COUNT = 3, TRACK_CLEAR_MS = 1200;
+    const TRACK_PROMPTS = {};
     function trackPromptText(code, side) {
         const p = TRACK_PROMPTS[code];
         if (!p) return {
@@ -9648,7 +9600,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             chipEn: fill(p.chipEn, en)
         };
     }
-    const STEP_REPEAT_IDLE_MS = 1e4, STEP_REPEAT_MAX = 2, TRACK_GRACE_MS = 5e3, TRACK_SNAP_STALE_MS = 1500, TRACK_REF_SAMPLES = 12, TRACK_HAND_NEAR_RATIO = 2.2, TRACK_HAND_FAR_RATIO = .4, TRACK_SHOULDER_NEAR_RATIO = 1.5, TRACK_SHOULDER_FAR_RATIO = .6, TRACK_OPPOSITE_SCORE = .8, TRACK_OPPOSITE_LONE_SCORE = .9;
+    const STEP_REPEAT_IDLE_MS = 1e4, STEP_REPEAT_MAX = 2, TRACK_GRACE_MS = 5e3;
     let trackPromptState = {
         cond: "",
         condSince: 0,
@@ -9662,16 +9614,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }, trackHandSnap = {
         at: 0,
         hands: 0,
-        present: !1,
-        span: NaN,
-        opposite: !1,
-        sizeDir: 0
-    }, trackRef = {
-        hand: [],
-        handRef: NaN,
-        handAt: 0,
-        shoulder: [],
-        shoulderRef: NaN
+        present: !1
     }, trackGameStartedAt = 0, trackQa = {
         mode: "off",
         input: null
@@ -9682,27 +9625,33 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         count: 0
     }, stepRepeatRef = null;
     function trackNoteHandFrame(results, selectedIndex) {
-        const lms = Array.isArray(results && results.landmarks) ? results.landmarks : [], snap = {
+        const lms = Array.isArray(results && results.landmarks) ? results.landmarks : [];
+        trackHandSnap = {
             at: nowMs(),
             hands: lms.length,
-            present: selectedIndex >= 0,
-            span: NaN,
-            opposite: !1,
-            sizeDir: 0
+            present: selectedIndex >= 0
         };
-        if (lms.length) {
-            const d = handAdmitDiag, affected = activeAffectedSide();
-            snap.span = handSpanOf(lms[selectedIndex >= 0 ? selectedIndex : 0]);
-            const otherSide = ("left" === d.label || "right" === d.label) && d.label !== affected && "on" === d.check;
-            snap.opposite = otherSide && ("rejected" === d.path && d.score >= TRACK_OPPOSITE_SCORE || "lone" === d.path && d.score >= TRACK_OPPOSITE_LONE_SCORE), 
-            selectedIndex < 0 && "size" === d.path && Number.isFinite(snap.span) && d.lockSize > 0 && (snap.sizeDir = snap.span > d.lockSize ? 1 : -1);
-        }
-        trackHandSnap = snap;
     }
-    function trackArmRaiseDeg(shoulder, elbow, aspect) {
-        if (!level4PosePointUsable(shoulder) || !level4PosePointUsable(elbow)) return NaN;
-        const dx = (elbow.x - shoulder.x) * (aspect || 1), dy = elbow.y - shoulder.y;
-        return 180 * Math.atan2(Math.abs(dx), dy) / Math.PI;
+    function trackPromptSuppressed(now) {
+        if (!state.running || state.paused || recoveryPauseActive) return !0;
+        if (now - trackGameStartedAt < TRACK_GRACE_MS) return !0;
+        try {
+            if (rewardIsOpen()) return !0;
+        } catch (_e) {}
+        return function() {
+            try {
+                if ("object" == typeof cook && cook.active && cook.rest && cook.rest.phase) return !0;
+                if (laundryStory.active) {
+                    const st = laundryCurrentStep();
+                    if (st && "scene" === st.kind) return !0;
+                }
+                if (shopStory.active) {
+                    const st = shopCurrentStep();
+                    if (st && "scene" === st.kind) return !0;
+                }
+            } catch (_e) {}
+            return !1;
+        }();
     }
     const TRACK_CHIP_GAP = 10, TRACK_CHIP_REPLACE_MS = 500;
     let trackChipPlacedAt = 0, cookStepLabelRect = null;
@@ -9832,17 +9781,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }, trackHandSnap = {
             at: 0,
             hands: 0,
-            present: !1,
-            span: NaN,
-            opposite: !1,
-            sizeDir: 0
-        }, startGame && (trackRef = {
-            hand: [],
-            handRef: NaN,
-            handAt: 0,
-            shoulder: [],
-            shoulderRef: NaN
-        }, trackGameStartedAt = nowMs(), trackPromptLog = [], stepRepeat = {
+            present: !1
+        }, startGame && (trackGameStartedAt = nowMs(), trackPromptLog = [], stepRepeat = {
             text: "",
             opts: null,
             at: 0,
@@ -10118,61 +10058,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         } catch (_e) {}
     });
     let recoveryPauseActive = !1, lastWrongItemType = "";
-    function triggerRecoveryPause() {
-        if (recoveryPauseActive) return;
-        recoveryPauseActive = !0, state.running = !1;
-        try {
-            trackPromptReset(!1);
-        } catch (_e) {}
-        const tier = getDistractorCount();
-        let simpleMsg = "", simpleCanto = "";
-        const thR = getTheme(), catsR = getCategories(), itemWordR = thR.itemWord, fAR = catsR[0].itemLabel, fBR = catsR[1].itemLabel, tAR = catsR[0].targetLabel, tBR = catsR[1].targetLabel;
-        0 === tier ? (simpleMsg = `<div style="font-size:28px; color:#ffd166; margin-bottom:12px;">慢慢來</div><div style="font-size:26px; line-height:1.5;">有<b style="color:#8fe388;">${fAR}</b>——放去<b style="color:#8fe388;">${tAR}</b></div><div style="font-size:26px; line-height:1.5; margin-top:8px;">有<b style="color:#8fe388;">${fBR}</b>——放去<b style="color:#8fe388;">${tBR}</b></div>`, 
-        simpleCanto = `慢慢來。看住手上嘅${itemWordR}，${fAR}就放去${tAR}，${fBR}就放去${tBR}。`) : (simpleMsg = `<div style="font-size:28px; color:#ffd166; margin-bottom:12px;">慢慢來</div><div style="font-size:26px; line-height:1.5;">✓ 只拿<b style="color:#8fe388;">${itemWordR}</b>（${fAR}、${fBR}）</div><div style="font-size:26px; line-height:1.5; margin-top:8px;">✗ <b style="color:#ff8b8b;">不要拿動物</b></div>`, 
-        simpleCanto = `慢慢來。只拿${itemWordR}。就係${fAR}和${fBR}。大象、貓、狗、都不要拿。`), simpleCanto = function(tier, cat) {
-            if (0 !== tier) return dealText("慢慢嚟，先搬開隻動物。", "Take your time. First, move the animal away.");
-            let item = cat && cat.itemLabel || "";
-            const target = cat && cat.targetLabel || "";
-            isDimsumOrderGame() && dimsumOrder && dimsumOrder.lines[0] && (item = dimsumOrder.lines[0].label);
-            const tr = t => {
-                const named = enName(t, 1);
-                if (named) return named;
-                const out = window.YCHLanguage && window.YCHLanguage.translateToEnglish ? String(window.YCHLanguage.translateToEnglish(t) || "") : "";
-                return !out || /^Follow the/.test(out) || /[\u3400-\u9fff]/.test(out) ? "" : out.toLowerCase();
-            }, itemEn = tr(item), targetEn = tr(target), generic = "Take your time. First, put one item in its matching place.";
-            if (item && item === target) {
-                const steamer = "dimsum" === state.theme;
-                return dealText("慢慢嚟，先將" + item + "放去同款嗰" + (steamer ? "籠" : "度") + "。", itemEn ? "Take your time. First, put the " + itemEn + " in the matching " + (steamer ? "steamer" : "place") + "." : generic);
-            }
-            return isDimsumOrderGame() ? dealText("慢慢嚟，先將" + item + "放去" + target + "。", itemEn ? "Take your time. First, put the " + itemEn + " on the plate." : "Take your time. First, check the dim sum shown at the top.") : dealText("慢慢嚟，先將" + item + "放去" + target + "。", itemEn && targetEn ? "Take your time. First, put the " + itemEn + " in the " + targetEn + "." : generic);
-        }(tier, catsR.find(c => c && c.type === lastWrongItemType) || catsR[0]), simpleMsg = '<div style="font-size:34px; line-height:1.55; font-weight:800; max-width:20em;">' + simpleCanto + "</div>";
-        let overlay = document.getElementById("recoveryOverlay");
-        overlay || (overlay = document.createElement("div"), overlay.id = "recoveryOverlay", 
-        overlay.style.cssText = "position:absolute; inset:0; z-index:50; background:rgba(0,0,0,0.86); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center;", 
-        document.querySelector(".game-stage").appendChild(overlay)), overlay.innerHTML = simpleMsg + '<div style="margin-top:24px; font-size:18px; font-weight:700; color:#ffd166;">讀完提示自動繼續</div>', 
-        overlay.style.display = "flex";
-        let resumed = !1;
-        const resumeAfterReminder = () => {
-            if (!resumed) {
-                resumed = !0;
-                try {
-                    window.speechSynthesis.cancel();
-                } catch (e) {}
-                overlay.style.display = "none", recoveryPauseActive = !1, wrongStreak = 0, lastWrongItemType = "", 
-                heldItem = null, gripActive = !1, dwellTarget = null, releaseDwellStart = 0, releaseDwellPlate = null, 
-                releaseDwellPauseAt = 0, releaseDwellLastOpenAt = 0, posHistory = [], dotEmaX = -1, 
-                dotEmaY = -1, cursorX = -1, cursorY = -1, ensureFoodCount(), state.running = !0, 
-                gameRAF && cancelAnimationFrame(gameRAF), gameRAF = requestAnimationFrame(gameLoop);
-            }
-        };
-        try {
-            window.speechSynthesis.cancel();
-        } catch (e) {}
-        speakCantonese(simpleCanto, {
-            onend: resumeAfterReminder,
-            onerror: resumeAfterReminder
-        }), setTimeout(resumeAfterReminder, 9e3);
-    }
     const RULES_CANTONESE = "遊戲規則。拿起物件，放去相同的目標位置。慢慢來，唔使急。";
     function exitToLevelSelection() {
         safetyGatePending = null, cameraErrorContext = null, state.running = !1, state.paused = !1, 
@@ -10358,7 +10243,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             at: 0
         }, farHandSince = 0, sizeRejectSince = 0, resetAffectedHandTrack();
     }
-    const AFFECTED_HAND_TRACK_MS = 1500, AFFECTED_HAND_TRACK_DIST = .16, AFFECTED_HAND_OPPOSITE_REJECT = .8, LONE_HAND_ADMIT_MS = 1e3, HAND_LOCK_SIZE_MIN_RATIO = .55, HAND_LOCK_SIZE_MAX_RATIO = 1.9, HAND_LOCK_SIZE_LONE_MIN_RATIO = .4, HAND_LOCK_SIZE_LONE_MAX_RATIO = 2.5, HAND_LOCK_FAR_DIST = .3, HAND_LOCK_REACQUIRE_MS = 400, HAND_LOCK_SIZE_FORGET_MS = 3e3, HAND_LOCK_SIZE_FORGET_LONE_MS = 1e3, HAND_LOCK_SIZE_EMA = .15;
+    const AFFECTED_HAND_TRACK_MS = 1500, AFFECTED_HAND_TRACK_DIST = .16, AFFECTED_HAND_OPPOSITE_REJECT = .8, LONE_HAND_ADMIT_MS = 1e3, HAND_LOCK_SIZE_MIN_RATIO = .55, HAND_LOCK_SIZE_MAX_RATIO = 1.9, HAND_LOCK_SIZE_LONE_MIN_RATIO = .4, HAND_LOCK_SIZE_LONE_MAX_RATIO = 2.5, HAND_LOCK_FAR_DIST = .3, HAND_LOCK_REACQUIRE_MS = 200, HAND_LOCK_SIZE_FORGET_MS = 3e3, HAND_LOCK_SIZE_FORGET_LONE_MS = 300, HAND_LOCK_SIZE_EMA = .15;
     let affectedHandTrack = {
         x: NaN,
         y: NaN,
@@ -10378,6 +10263,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         strict: 0,
         continuity: 0,
         lone: 0,
+        pair: 0,
         sizeRejected: 0,
         farRejected: 0,
         lockSize: 0,
@@ -10392,6 +10278,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function affectedHandContinuityEnabled() {
         return "5" === state.level || "67" === state.level;
+    }
+    function loneHandAdmissionEnabled() {
+        return affectedHandContinuityEnabled();
     }
     function handLockEnabled() {
         return affectedHandContinuityEnabled();
@@ -10627,12 +10516,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         near >= 0 && near !== selected && (selected = near, admitPath = "continuity");
                     }
                     if (selected < 0 && affectedHandContinuityEnabled() && trackFresh && (selected = nearestToTrack(!1), 
-                    selected >= 0 && (admitPath = "continuity")), selected < 0 && affectedHandContinuityEnabled() && 1 === eligible.length) {
+                    selected >= 0 && (admitPath = "continuity")), selected < 0 && loneHandAdmissionEnabled() && 1 === eligible.length) {
                         const only = eligible[0];
-                        confidentOpposite(only, .55) ? (loneOppositeSince || (loneOppositeSince = now), 
+                        confidentOpposite(only, .55) ? Number.isFinite(handLock.x) && distTo(only, handLock) <= AFFECTED_HAND_TRACK_DIST ? (loneOppositeSince = 0, 
+                        selected = only, admitPath = "lone") : (loneOppositeSince || (loneOppositeSince = now), 
                         now - loneOppositeSince >= LONE_HAND_ADMIT_MS && (selected = only, admitPath = "lone")) : (loneOppositeSince = 0, 
                         selected = only, admitPath = "lone");
                     } else 1 === eligible.length && (loneOppositeSince = 0);
+                    if (selected < 0 && loneHandAdmissionEnabled() && eligible.length > 1) {
+                        const open = eligible.filter(index => !confidentOpposite(index, AFFECTED_HAND_OPPOSITE_REJECT));
+                        1 === open.length && (selected = open[0], admitPath = "pair");
+                    }
                 }
                 let farRejected = !1;
                 lockOn && selected >= 0 && "continuity" !== admitPath && (!loneHand || "strict" !== admitPath) && !trackFresh && Number.isFinite(handLock.x) && distTo(selected, handLock) > HAND_LOCK_FAR_DIST ? (farHandSince || (farHandSince = now), 
@@ -11010,7 +10904,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function level6AnyItemHeld() {
         return !!(heldItem || void 0 !== carrier && carrier && carrier.heldId || void 0 !== picker && picker && picker.heldId);
     }
-    const LEVEL6_ARRIVE_ARM_MS = 700, LEVEL6_QUICK_READY_THEMES = [ "cards", "mahjong" ];
+    const LEVEL6_ARRIVE_ARM_MS = 100, LEVEL6_QUICK_READY_THEMES = [ "cards", "mahjong" ];
     function level6QuickReadyEnabled() {
         return level6AutoPlaceEnabled() && LEVEL6_QUICK_READY_THEMES.includes(state.theme) || isLaundryPegStoryGame() && isGraspStyleMode();
     }
@@ -11026,7 +10920,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function level6ArriveArmPoll(ctl, best, now, canArm) {
         return best && !best.placed && level6ArriveArmEnabled() ? (ctl.arriveId !== best.id && (ctl.arriveId = best.id, 
-        ctl.arriveStart = now), !1 !== canArm && !ctl.armed && now - ctl.arriveStart >= (level6QuickReadyEnabled() ? 300 : LEVEL6_ARRIVE_ARM_MS) && (ctl.armed = !0, 
+        ctl.arriveStart = now), !1 !== canArm && !ctl.armed && now - ctl.arriveStart >= (level6QuickReadyEnabled() ? 100 : LEVEL6_ARRIVE_ARM_MS) && (ctl.armed = !0, 
         ctl.arriveArmed = !0), !(!ctl.armed || !ctl.arriveArmed)) : (ctl.arriveId = null, 
         ctl.arriveStart = 0, ctl.arriveArmed && (ctl.arriveArmed = !1, ctl.armed = !1), 
         !1);
@@ -11361,7 +11255,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             busy: !1
         };
     }
-    const CALIB_STALL_REACQUIRE_MS = 2500, CALIB_STALL_MAX_ATTEMPTS = 2, CALIB_FORCE_START_AFTER_MS = 1e4;
+    const CALIB_STALL_REACQUIRE_MS = 2500, CALIB_STALL_MAX_ATTEMPTS = 2, CALIB_FORCE_START_AFTER_MS = 3e3, CALIB_WAIT_TEXT = "鏡頭對緊…";
     function hideCalibForceStart() {
         const btn = document.getElementById("btnCalibForceStart");
         btn && (btn.hidden = !0);
@@ -13189,17 +13083,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         o.connect(g), g.connect(ctx.destination), o.start(t0), o.stop(t0 + dur + .03);
     }
     let mahjongClackAt = 0, mahjongClackNoise = null;
-    function playWrongSound() {
-        try {
-            const ctx = getAudioCtx();
-            [ [ 180, 0, .18 ], [ 160, .15, .25 ] ].forEach(([freq, when, dur]) => {
-                const o = ctx.createOscillator(), g = ctx.createGain();
-                o.connect(g), g.connect(ctx.destination), o.type = "sawtooth", o.frequency.value = freq, 
-                g.gain.setValueAtTime(.25, ctx.currentTime + when), g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + when + dur), 
-                o.start(ctx.currentTime + when), o.stop(ctx.currentTime + when + dur + .05);
-            });
-        } catch (e) {}
-    }
+    const KEEP_GOING_LINES = [ "繼續加油！", "繼續努力！" ], KEEP_GOING_LINES_EN = [ "Keep going!", "Keep it up!" ], KEEP_GOING_SHOW_MS = 1200;
+    let keepGoingIdx = 0, keepGoingTimers = [];
     function playApplauseSound() {
         try {
             const ctx = getAudioCtx(), t0 = ctx.currentTime, clapCount = 22;
@@ -13216,19 +13101,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             }
         } catch (e) {}
     }
-    function showFeedback(correct) {
-        if (correct && (isLaundryStoryTheme() || isLaundryCarryStoryGame() || isShop5Game())) return;
-        if (correct && isPhotoCardTheme()) return;
-        if (correct && isXmasAnyGame()) return;
-        if (correct && isYumChaTheme()) return;
-        const el = document.getElementById("feedbackOverlay");
-        el.textContent = correct ? "✓" : "✕", el.classList.toggle("correct-feedback", correct), 
-        el.style.opacity = "1", el.style.display = "flex", setTimeout(() => {
-            el.style.opacity = "0";
-        }, 600), setTimeout(() => {
-            el.style.display = "none";
-        }, 800);
-    }
     function xmas5ReleaseHeld() {
         if (!heldItem) return;
         const now = nowMs();
@@ -13239,8 +13111,33 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         releaseDwellPauseAt = 0, releaseDwellLastOpenAt = 0;
     }
     function triggerFeedback(correct) {
-        correct ? (isXmasAnyGame() || playCorrectSound(), isDealTableTheme() || showFeedback(!0)) : (playWrongSound(), 
-        showFeedback(!1));
+        correct ? (isXmasAnyGame() || playCorrectSound(), isDealTableTheme() || function() {
+            if (isLaundryStoryTheme() || isLaundryCarryStoryGame() || isShop5Game()) return;
+            if (isPhotoCardTheme()) return;
+            if (isXmasAnyGame()) return;
+            if (isYumChaTheme()) return;
+            const el = document.getElementById("feedbackOverlay");
+            el.textContent = "✓", el.classList.toggle("correct-feedback", true), el.style.opacity = "1", 
+            el.style.display = "flex", setTimeout(() => {
+                el.style.opacity = "0";
+            }, 600), setTimeout(() => {
+                el.style.display = "none";
+            }, 800);
+        }()) : function() {
+            const i = keepGoingIdx++ % KEEP_GOING_LINES.length, line = KEEP_GOING_LINES[i], el = document.getElementById("keepGoingOverlay");
+            el && (el.firstElementChild.textContent = dealText(line, KEEP_GOING_LINES_EN[i]), 
+            el.style.display = "flex", el.style.opacity = "1", keepGoingTimers.forEach(clearTimeout), 
+            keepGoingTimers = [ setTimeout(() => {
+                el.style.opacity = "0";
+            }, KEEP_GOING_SHOW_MS), setTimeout(() => {
+                el.style.display = "none";
+            }, KEEP_GOING_SHOW_MS + 200) ]);
+            try {
+                speakCantonese(line, {
+                    priority: "correct"
+                });
+            } catch (_e) {}
+        }();
     }
     const SHOULDER_HOLD_COUNT_CANTONESE = {
         1: "一",
@@ -14498,15 +14395,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             mjPanel()) : hit && function(groupId) {
                                 const g = mj.groups.find(x => x.id === groupId);
                                 if (!g || g.gone) return;
-                                if (mj.hand.length + g.tiles.length > 14) return mj.msg = "呢組會超過 14 隻牌，揀細一組。", playWrongSound(), 
-                                void mjPanel();
+                                if (mj.hand.length + g.tiles.length > 14) return mj.msg = "呢組會超過 14 隻牌，揀細一組。", void mjPanel();
                                 if (g.gone = !0, mj.taken.push(g.id), g.excl && mj.groups.forEach(o => {
                                     o !== g && o.excl === g.excl && (o.gone = !0);
                                 }), mj.hand = mj.hand.concat(g.tiles), playCorrectSound(), mj.hand.length < 14) return mj.msg = "好，仲需要 " + mjNeed() + " 隻。", 
                                 void mjPanel();
                                 const res = mjEvaluate(mj.hand);
-                                if (!res) return mj.msg = "呢個組合未能和牌，已自動退回，換另一組試。", playWrongSound(), triggerFeedback(!1), 
-                                void mjUndo();
+                                if (!res) return mj.msg = "呢個組合未能和牌，已自動退回，換另一組試。", triggerFeedback(!1), void mjUndo();
                                 !function(res) {
                                     const tier = (fan = res.fan) >= 10 ? {
                                         key: "limit",
@@ -14654,16 +14549,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                     silent: !0
                                 }), playCorrectSound();
                             } else {
-                                cards.combo = 0, score = Math.max(0, score - 3), grabCount++, totalWrong++, updateHUD(), 
-                                triggerFeedback(!1), adaptiveNoteTrial("cards_place", "failure", {
+                                cards.combo = 0, grabCount++, totalWrong++, updateHUD(), triggerFeedback(!1), adaptiveNoteTrial("cards_place", "failure", {
                                     reason: "wrong_suit"
                                 }), c.gone = !0, fxRing(c.x, c.y);
                                 const pickEn = "Pick " + (enName(CARD_SUIT_NAME[cards.suit]) || "the suit shown at the top") + ".";
                                 cards.msg = plainSay(dealText("要揀" + CARD_SUIT_NAME[cards.suit] + "。", pickEn), (CARD_SUIT_NAME[c.suit], 
-                                CARD_SUIT_NAME[cards.suit])), speakCantonese(plainSay(dealText("要揀" + CARD_SUIT_NAME[cards.suit] + "。", pickEn), (CARD_SUIT_NAME[c.suit], 
-                                CARD_SUIT_NAME[cards.suit])), {
-                                    priority: "correct"
-                                });
+                                CARD_SUIT_NAME[cards.suit]));
                             }
                             cardsPanel();
                         }() : "laundry" === advCurrent ? function() {
@@ -14720,17 +14611,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                         y: b.y - .3 * b.h,
                                         tts: laundry.correct % 3 == 0 && nextEncourage()
                                     }), laundryRefill()), laundry.msg = "";
-                                } else {
-                                    g.x = g.baseX, g.y = g.baseY, laundry.wrong++, score = Math.max(0, score - 3), grabCount++, 
-                                    totalWrong++, updateHUD(), triggerFeedback(!1), adaptiveNoteTrial("laundry_place", "failure", {
+                                } else if (b) {
+                                    g.x = g.baseX, g.y = g.baseY, laundry.wrong++, grabCount++, totalWrong++, updateHUD(), 
+                                    triggerFeedback(!1), adaptiveNoteTrial("laundry_place", "failure", {
                                         reason: "wrong_basket"
                                     });
                                     const gEn = EN_GARMENT_NAMES[g.name], cEn = enName(LAUNDRY_COLORS[g.color].name);
                                     laundry.msg = b ? plainSay(dealText(g.name + "放去" + LAUNDRY_COLORS[g.color].name + "籃。", gEn && cEn ? "The " + gEn[0] + (gEn[1] ? " go" : " goes") + " in the " + cEn + " basket." : "Put it in the basket of the same colour."), (LAUNDRY_COLORS[b.color].name, 
-                                    g.name, LAUNDRY_COLORS[g.color].name)) : plainSay("未放入籃，再試過。"), speakCantonese(laundry.msg, {
-                                        priority: "correct"
-                                    });
-                                }
+                                    g.name, LAUNDRY_COLORS[g.color].name)) : plainSay("未放入籃，再試過。");
+                                } else g.x = g.baseX, g.y = g.baseY, laundry.msg = "";
                                 laundryPanel();
                             }
                             var correct;
@@ -14800,9 +14689,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                         }), flowers.msg = "";
                                     }
                                 } else existing && flowers.moveOrigin ? (existing.x = flowers.moveOrigin.x, existing.y = flowers.moveOrigin.y, 
-                                existing.rot = flowers.moveOrigin.rot, flowers.msg = "請把花材放回花瓶口。", totalWrong++, 
-                                isLevel6() || grabCount++, updateHUD()) : p && (flowers.msg = "未放到花瓶口，請再試一次。", totalWrong++, 
-                                isLevel6() || grabCount++, updateHUD(), speakCantonese(plainSay("將枝花插入花瓶。")));
+                                existing.rot = flowers.moveOrigin.rot, flowers.msg = "") : p && (flowers.msg = "");
                                 p && (flowers.movingId = "", flowers.moveOrigin = null, flowersPanel());
                             }
                         }() : "peg_laundry" === advCurrent ? function() {
@@ -15451,7 +15338,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                     }
                                     const f = Math.round(.17 * g.badgeS);
                                     ctx.font = "900 " + f + 'px "PingFang TC","Noto Sans TC",sans-serif';
-                                    const txt = handDetected ? sq ? "揸緊 ✊" : "放鬆 🖐" : "請將手入鏡", pw = ctx.measureText(txt).width + 1.2 * f, ph = 1.6 * f, px = g.badgeX, py = g.badgeY + .5 * g.badgeS + 8 * g.cssScale + ph / 2;
+                                    const txt = sq ? "揸緊 ✊" : "放鬆 🖐", pw = ctx.measureText(txt).width + 1.2 * f, ph = 1.6 * f, px = g.badgeX, py = g.badgeY + .5 * g.badgeS + 8 * g.cssScale + ph / 2;
                                     rrPath(ctx, px - pw / 2, py - ph / 2, pw, ph, ph / 2), ctx.fillStyle = sq ? "#E07B39" : "rgba(255,255,255,0.94)", 
                                     ctx.fill(), ctx.lineWidth = 2, ctx.strokeStyle = sq ? "#E07B39" : "#1A6B5A", ctx.stroke(), 
                                     ctx.fillStyle = sq ? "#fff" : "#17463d", ctx.textAlign = "center", ctx.textBaseline = "middle", 
@@ -16004,13 +15891,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                                 x: heldItem.x,
                                                 y: heldItem.y
                                             } : dwellFridgeDrop || dwellLaundryOrderDrop && laundryRackRejectedWithoutPenalty() ? (triggerFeedback(!1), 
-                                            heldItem.label) : (score = Math.max(0, score - 3), wrongStreak++, totalWrong++, 
-                                            lastWrongItemType = heldItem.targetType || "", triggerFeedback(!1), heldItem.label, 
-                                            onPlate.label, adaptiveNoteTrial("transport_place", "failure", {
+                                            heldItem.label) : (wrongStreak++, totalWrong++, lastWrongItemType = heldItem.targetType || "", 
+                                            triggerFeedback(!1), heldItem.label, onPlate.label, adaptiveNoteTrial("transport_place", "failure", {
                                                 reason: "wrong_target"
-                                            }), wrongStreak >= 5 && triggerRecoveryPause()), updateHUD(), heldItem.removed = !0, 
-                                            heldItem = null, gripActive = !1, dwellTarget = null, advanceLevel3RoundVariant(), 
-                                            ensureFoodCount(), setActionPrompt("已放下", "完成");
+                                            })), updateHUD(), heldItem.removed = !0, heldItem = null, gripActive = !1, dwellTarget = null, 
+                                            advanceLevel3RoundVariant(), ensureFoodCount(), setActionPrompt("已放下", "完成");
                                         } else {
                                             dwellActive = !0, lastDwellPct = elapsed / DWELL_MS;
                                             const pct = Math.round(100 * lastDwellPct);
@@ -16298,7 +16183,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v153  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v154  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -16309,151 +16194,19 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             if (!state.qaMode || "off" !== trackQa.mode) try {
                 !function() {
                     const now = nowMs(), input = "manual" === trackQa.mode && trackQa.input ? trackQa.input : function(now) {
-                        const suppressed = function(now) {
-                            if (!state.running || state.paused || recoveryPauseActive) return !0;
-                            if (now - trackGameStartedAt < TRACK_GRACE_MS) return !0;
-                            try {
-                                if (rewardIsOpen()) return !0;
-                            } catch (_e) {}
-                            return function() {
-                                try {
-                                    if ("object" == typeof cook && cook.active && cook.rest && cook.rest.phase) return !0;
-                                    if (laundryStory.active) {
-                                        const st = laundryCurrentStep();
-                                        if (st && "scene" === st.kind) return !0;
-                                    }
-                                    if (shopStory.active) {
-                                        const st = shopCurrentStep();
-                                        if (st && "scene" === st.kind) return !0;
-                                    }
-                                } catch (_e) {}
-                                return !1;
-                            }();
-                        }(now);
-                        let c = {
+                        return {
                             cond: "",
-                            ok: !0
-                        };
-                        return suppressed || (!state.qaMode && publicCameraStall.lastFreshAt && (publicCameraStall.busy || performance.now() - publicCameraStall.lastFreshAt >= PUBLIC_CAMERA_STALL_PLAY_MS) ? c = {
-                            cond: "T7",
-                            ok: !0
-                        } : isShoulderFlexionLevel() ? c = function(lm, opts) {
-                            const o = opts || {};
-                            if (!Array.isArray(lm) || !function(lm) {
-                                if (!Array.isArray(lm)) return null;
-                                const left = "left" === activeAffectedSide(), arm = {
-                                    shoulder: lm[left ? 11 : 12],
-                                    elbow: lm[left ? 13 : 14],
-                                    wrist: lm[left ? 15 : 16],
-                                    otherShoulder: lm[left ? 12 : 11]
-                                };
-                                return [ arm.shoulder, arm.elbow, arm.wrist ].every(level4PosePointUsable) ? arm : null;
-                            }(lm)) return {
-                                cond: "T2",
-                                ok: !1
-                            };
-                            const aspect = o.aspect || 1, left = "left" === activeAffectedSide(), a = lm[11], b = lm[12];
-                            if (level4PosePointUsable(a) && level4PosePointUsable(b)) {
-                                const width = Math.hypot((a.x - b.x) * aspect, a.y - b.y);
-                                if (Number.isFinite(trackRef.shoulderRef)) {
-                                    if (trackRef.shoulderRef > 0) {
-                                        const ratio = width / trackRef.shoulderRef;
-                                        if (ratio > TRACK_SHOULDER_NEAR_RATIO) return {
-                                            cond: "T3",
-                                            ok: !0
-                                        };
-                                        if (ratio < TRACK_SHOULDER_FAR_RATIO) return {
-                                            cond: "T4",
-                                            ok: !0
-                                        };
-                                    }
-                                } else trackRef.shoulder.push(width), trackRef.shoulder.length >= TRACK_REF_SAMPLES && (trackRef.shoulderRef = level4Median(trackRef.shoulder));
-                            }
-                            const target = Number(o.targetDeg);
-                            if (!o.bothHands && Number.isFinite(target) && target > 0) {
-                                const mine = trackArmRaiseDeg(lm[left ? 11 : 12], lm[left ? 13 : 14], aspect), other = trackArmRaiseDeg(lm[left ? 12 : 11], lm[left ? 14 : 13], aspect);
-                                if (Number.isFinite(mine) && Number.isFinite(other) && other >= target && mine < target / 2) return {
-                                    cond: "T5",
-                                    ok: !0
-                                };
-                            }
-                            return {
-                                cond: "",
-                                ok: !0
-                            };
-                        }(level4SelectedOverlayPose, {
-                            aspect: level4VideoAspect(gameVideo),
-                            targetDeg: shoulderFlexionState && shoulderFlexionState.selectedTargetDeg,
-                            bothHands: "assisted-stick" === state.shoulderExerciseMode
-                        }) : "5" !== state.level && "67" !== state.level || (c = function(now) {
-                            const s = trackHandSnap;
-                            if (!s.at || now - s.at > TRACK_SNAP_STALE_MS) return {
-                                cond: "",
-                                ok: !0
-                            };
-                            if (!s.hands) return {
-                                cond: "T1",
-                                ok: !1
-                            };
-                            if (s.opposite) return {
-                                cond: "T5",
-                                ok: s.present
-                            };
-                            if (s.present && Number.isFinite(s.span)) if (Number.isFinite(trackRef.handRef)) {
-                                const ratio = s.span / trackRef.handRef;
-                                if (ratio >= TRACK_HAND_NEAR_RATIO) return {
-                                    cond: "T3",
-                                    ok: !0
-                                };
-                                if (ratio <= TRACK_HAND_FAR_RATIO) return {
-                                    cond: "T4",
-                                    ok: !0
-                                };
-                            } else s.at !== trackRef.handAt && (trackRef.handAt = s.at, trackRef.hand.push(s.span), 
-                            trackRef.hand.length >= TRACK_REF_SAMPLES && (trackRef.handRef = level4Median(trackRef.hand)));
-                            return s.sizeDir ? {
-                                cond: s.sizeDir > 0 ? "T3" : "T4",
-                                ok: !1
-                            } : {
-                                cond: s.present ? "" : "T6",
-                                ok: s.present
-                            };
-                        }(now))), {
-                            cond: c.cond,
-                            ok: c.ok,
-                            suppressed: suppressed,
+                            ok: !0,
+                            suppressed: trackPromptSuppressed(now),
                             canSpeak: speechCanSay("track")
                         };
-                    }(now), out = function(st, input, now) {
-                        const out = {
-                            chip: "",
-                            say: ""
-                        }, inp = input || {};
-                        if (inp.suppressed) return st.cond = "", st.condSince = 0, st.active = "", st.episodeAt = 0, 
-                        st.spoken = 0, st.clearSince = 0, st.drops.length = 0, st.wasOk = !0, out;
-                        const ok = !1 !== inp.ok, canSpeak = !1 !== inp.canSpeak;
-                        for (st.wasOk && !ok && st.drops.push(now), st.wasOk = ok; st.drops.length && now - st.drops[0] > TRACK_DROP_WINDOW_MS; ) st.drops.shift();
-                        const cond = TRACK_PROMPTS[inp.cond] ? inp.cond : "";
-                        cond !== st.cond && (st.cond = cond, st.condSince = now);
-                        let active = "";
-                        if ("T7" === cond ? active = "T7" : cond && now - st.condSince >= TRACK_HOLD_MS ? active = cond : st.drops.length >= TRACK_DROP_COUNT && (active = "T6"), 
-                        active) st.episodeAt || (st.episodeAt = Math.max(1, active === cond && "T7" !== active ? st.condSince : now), 
-                        st.spoken = 0), st.active = active, st.clearSince = 0; else if (st.episodeAt) if (!cond && ok) {
-                            if (st.clearSince || (st.clearSince = now), now - st.clearSince >= TRACK_CLEAR_MS) {
-                                const spoke = st.spoken > 0;
-                                st.episodeAt = 0, st.active = "", st.clearSince = 0, st.spoken = 0;
-                                const last = st.lastSaid.T9;
-                                return spoke && canSpeak && (null == last || now - last >= TRACK_COOLDOWN_MS) && (st.lastSaid.T9 = now, 
-                                out.say = "T9"), out;
-                            }
-                        } else st.clearSince = 0;
-                        if (!st.episodeAt) return out;
-                        const target = "T7" !== st.active && now - st.episodeAt >= TRACK_ESCALATE_MS ? "T8" : st.active;
-                        out.chip = target;
-                        const lastSaid = st.lastSaid[target];
-                        return active && canSpeak && st.spoken < TRACK_MAX_SPOKEN && (null == lastSaid || now - lastSaid >= TRACK_COOLDOWN_MS) && (st.lastSaid[target] = now, 
-                        st.spoken++, out.say = target), out;
-                    }(trackPromptState, input, now);
+                    }(now), out = ((st = trackPromptState).cond = "", st.condSince = 0, st.active = "", 
+                    st.episodeAt = 0, st.spoken = 0, st.clearSince = 0, st.drops.length = 0, st.wasOk = !0, 
+                    {
+                        chip: "",
+                        say: ""
+                    });
+                    var st;
                     if (trackPromptShow(out.chip), out.say) {
                         const t = trackPromptText(out.say, activeAffectedSide());
                         trackPromptLog.push({
@@ -16683,13 +16436,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const labels = document.querySelectorAll(".level4-live-readouts .level4-reading > span");
             labels[0] && (labels[0].textContent = "現在"), labels[1] && (labels[1].textContent = "目標");
             const liveAngleReady = shoulder.framingReady && shoulder.gameReady && !0 === shoulder.frame?.fresh && "ready" === shoulder.reason && Number.isFinite(shoulder.estimatedAngle), readouts = document.querySelector(".level4-live-readouts");
-            readouts && (readouts.hidden = !1), bar.classList.toggle("public-compact", !0), 
-            document.getElementById("level4FlexedEndpoint").textContent = liveAngleReady ? Math.round(shoulder.estimatedAngle) + "°" : "—", 
+            readouts && (readouts.hidden = !1), bar.classList.toggle("public-compact", !0);
+            const patientAngleText = (Number.isFinite(shoulder.estimatedAngle) ? Math.round(shoulder.estimatedAngle) : 0) + "°";
+            document.getElementById("level4FlexedEndpoint").textContent = liveAngleReady ? Math.round(shoulder.estimatedAngle) + "°" : patientAngleText, 
             document.getElementById("level4ExtendedEndpoint").textContent = Number.isFinite(shoulder.selectedTargetDeg) ? shoulder.selectedTargetDeg + "°" : "—", 
             document.getElementById("level4ShoulderAbductionReading").hidden = !0, document.getElementById("level4AutoAction").hidden = !0, 
             document.getElementById("level4ManualActions").hidden = !0, document.getElementById("btnLevel4AutoCancel").hidden = !0;
             const progress = document.getElementById("level4AutoProgress");
-            progress && (progress.hidden = shoulder.calibrated, progress.textContent = "找起點 " + (shoulder.stableFrames || 0) + "/" + (shoulder.requiredStableFrames || 8));
+            progress && (progress.hidden = shoulder.calibrated || !0, progress.textContent = "找起點 " + (shoulder.stableFrames || 0) + "/" + (shoulder.requiredStableFrames || 8));
             const diag = document.getElementById("level4CalibDiag");
             return void (diag && (diag.textContent = (shoulderFlexionController?.toText() || "module missing") + "\nangle is camera-estimated training feedback, not medical-grade ROM"));
         }
@@ -16821,12 +16575,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function level4PosePointUsable(point) {
         return !!point && Number.isFinite(point.x) && Number.isFinite(point.y) && (null == point.visibility || point.visibility >= .05);
-    }
-    function level4Median(values) {
-        const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
-        if (!sorted.length) return null;
-        const mid = Math.floor(sorted.length / 2);
-        return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
     function level4VideoAspect(videoEl) {
         const aspect = Number(videoEl && videoEl.videoWidth) / Number(videoEl && videoEl.videoHeight);
@@ -17090,12 +16838,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             x: heldItem.x,
                             y: heldItem.y
                         } : fridgeDrop || laundryOrderDrop && laundryRackRejectedWithoutPenalty() ? (triggerFeedback(!1), 
-                        heldItem.label) : (score = Math.max(0, score - 3), wrongStreak++, totalWrong++, 
-                        lastWrongItemType = heldItem.targetType || "", triggerFeedback(!1), heldItem.label, 
-                        onPlate.label, adaptiveNoteTrial("grasp_release", "failure", {
+                        heldItem.label) : (wrongStreak++, totalWrong++, lastWrongItemType = heldItem.targetType || "", 
+                        triggerFeedback(!1), heldItem.label, onPlate.label, adaptiveNoteTrial("grasp_release", "failure", {
                             reason: "wrong_target"
-                        }), wrongStreak >= 5 && triggerRecoveryPause()), updateHUD(), heldItem.removed = !0, 
-                        heldItem.held = !1, heldItem = null, basicPostReleaseOpenStart = level5PostReleaseOpenMs() ? now : 0, 
+                        })), updateHUD(), heldItem.removed = !0, heldItem.held = !1, heldItem = null, basicPostReleaseOpenStart = level5PostReleaseOpenMs() ? now : 0, 
                         updatePublicPatientVoiceGuide({
                             phase: "drop"
                         }), noteHoldEnd(), noteReleaseAttemptEnd(!0), ensureFoodCount(), setActionPrompt("已放開", "完成");
@@ -18863,8 +18609,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function cookDigiflexDetect(st, now, bumpRep) {
         const d = cook.digi;
-        if (!handDetected || !Number.isFinite(lastGraspScore)) return cook.metric = TRACK_PROMPTS.T1.say, 
-        setActionPrompt(TRACK_PROMPTS.T1.chip, ""), void (d.level = 0);
+        if (!handDetected || !Number.isFinite(lastGraspScore)) return cook.metric = d.squeezing ? "揸緊 ✊ — 而家放鬆" : "放鬆 🖐 — 而家揸一下握力器", 
+        setActionPrompt(d.squeezing ? "放鬆" : "揸一下", ""), void (d.level = 0);
         d.hist.push(lastGraspScore), d.hist.length > 3 && d.hist.shift();
         const sc = medianValue(d.hist);
         d.lastScore = sc;
@@ -20209,7 +19955,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v153-20261204-dimsum-teahouse-serve";
+  const LEVEL_APP_BUILD = "v154-20261207-instant-ready-no-blame";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
