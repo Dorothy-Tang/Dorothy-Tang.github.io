@@ -106,7 +106,7 @@ html[data-screen="game"] .language-switcher{ top:max(68px,calc(env(safe-area-ins
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; text-align:right;
 }
 
-/* v143 簡易設定頁：畫面只留患側、遊戲時間（Level 3／4 加目標角度）；其餘收入「進階設定（治療師用）」 */
+/* v143 簡易設定頁：畫面只留訓練側、遊戲時間（Level 3／4 加目標角度）；其餘收入「進階設定（治療師用）」 */
 .card.simple-card h2{ font-size:20px; display:flex; justify-content:space-between; align-items:center; }
 .card.simple-card .selected-preview{ font-size:15px; color:var(--muted); font-weight:700; }
 .card.simple-card .card-body{ margin-top:12px; }
@@ -577,7 +577,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
   font-size:clamp(19px,2vw,25px); line-height:1.2;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-/* v143 病人畫面精簡字眼 */
+/* v143 遊戲畫面精簡字眼 */
 .game-stage.simple-words .patient-game-instruction{ display:none !important; }
 .game-stage.simple-words.public-clean-hud.patient-card-instruction .adv-panel{ display:none !important; }
 .game-stage.simple-words .adaptive-streak{ display:none !important; }
@@ -652,11 +652,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
   display:flex; align-items:center; justify-content:center; gap:6px;
 }
 .game-control-btn:active{ transform:scale(.96); }
-.game-control-btn.pause-active{ background:#f5c451; border-color:#8b6500; color:#342600; }
 .game-control-btn.rest-btn{ background:#fff3d1; border-color:#8b6500; color:#5a4200; min-width:104px; font-size:22px; }
 .game-control-btn.stop-btn{ background:#ffe3de; border-color:#a1261b; color:#7d1a12; min-width:104px; font-size:22px; }
 .game-control-btn.therapist-btn{ background:#eef4ff; border-color:#2b4f8c; color:#1e3a68; font-size:15px; min-width:96px; }
 .game-control-btn.music-btn[hidden]{ display:none; }
+#btnSelfieBackground[hidden]{ display:none; }   /* v163：冇鏡頭畫面嘅遊戲唔出「自拍」 */
 .game-control-btn.music-btn.music-off{ background:#eef0ef; border-color:#6b7773; color:#46524e; }
 .game-control-btn.music-btn .music-note{ position:relative; display:inline-block; font-size:1.25em; line-height:1; margin-right:.2em; }
 /* 關咗：音符上面有一條斜線（好似靜音標誌） */
@@ -1213,12 +1213,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 2</span>
             <h3>桌面承托訓練</h3>
-            <p class="lv-action">患臂桌面承托｜由中線向患側外滑，再返回</p>
+            <p class="lv-action">手臂桌面承托｜由中線向訓練側外滑，再返回</p>
           </div>
           <div class="level-motion single">
             <figure>
               <img src="img/advanced/level4_cartoon_side_forward.png"
-                alt="患側前臂在桌面承托，由中線向患側外滑，再返回中線"
+                alt="訓練側前臂在桌面承托，由中線向訓練側外滑，再返回中線"
                 data-testid="gif-level-2">
               <figcaption>桌面肩水平外展：向外，再返回</figcaption>
             </figure>
@@ -1231,9 +1231,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">患側前臂放在桌面承托，由中線向患側外滑</span>
+            <span class="lv-line">訓練側前臂放在桌面承托，由中線向訓練側外滑</span>
             <span class="lv-line">返回中線後，才開始下一次</span>
-            <span class="lv-line">鏡頭只追蹤治療師選定的患側手臂；不會自動判定 FTHUE Level</span>
+            <span class="lv-line">鏡頭只追蹤治療師選定的訓練側手臂；不會自動判定 FTHUE Level</span>
           </p>
         </details>
       </article>
@@ -1251,13 +1251,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                    Level 3 = 0°→30° 兩格，Level 4 = 0°→30°→60°→90° 四格來回。
                    原本 SVG shoulder_active_*.svg / shoulder_assisted_*.svg 保留喺 img/advanced/ -->
               <img src="img/advanced/level3_therapist_cup.gif"
-                alt="膊頭屈曲動作示範：患者以患手掌心握住杯身，在三十度左右範圍內重複抬高手臂"
+                alt="膊頭屈曲動作示範：以掌心握住杯身，在三十度左右範圍內重複抬高手臂"
                 data-testid="demo-level-3-active">
               <figcaption>拿杯 (active shoulder flexion)</figcaption>
             </figure>
             <figure>
               <img src="img/advanced/level3_therapist_bar.gif"
-                alt="雙手舉棒示範：患者雙手持黃色彈性阻力棒，在三十至六十度範圍內重複抬高手臂"
+                alt="雙手舉棒示範：雙手持黃色彈性阻力棒，在三十至六十度範圍內重複抬高手臂"
                 data-testid="demo-level-3-assisted">
               <figcaption>雙手舉棒 (active-assisted shoulder flexion)</figcaption>
             </figure>
@@ -1270,7 +1270,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">患臂離開桌面，每個物件均由 0° 穩定起步</span>
+            <span class="lv-line">手臂離開桌面，每個物件均由 0° 穩定起步</span>
             <span class="lv-line">治療師選擇 30°／40°／50°／60° 目標</span>
             <span class="lv-line">角度只屬相機訓練估算；FTHUE Level 必須由職業治療師選擇</span>
           </p>
@@ -1287,13 +1287,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <div class="level-motion shoulder-demos" aria-label="Level 4 膊頭屈曲動作示範">
             <figure>
               <img src="img/advanced/level4_therapist_cup.gif"
-                alt="膊頭屈曲動作示範：患者以患手掌心握住杯身，由膝旁逐步抬高至肩膊高度再放下"
+                alt="膊頭屈曲動作示範：以掌心握住杯身，由膝旁逐步抬高至肩膊高度再放下"
                 data-testid="demo-level-4-active">
               <figcaption>拿杯 (active shoulder flexion)</figcaption>
             </figure>
             <figure>
               <img src="img/advanced/level4_therapist_bar.gif"
-                alt="雙手舉棒示範：患者雙手持黃色訓練棒，手肘伸直，由大腿逐步抬高至肩膊高度再放下"
+                alt="雙手舉棒示範：雙手持黃色訓練棒，手肘伸直，由大腿逐步抬高至肩膊高度再放下"
                 data-testid="demo-level-4-assisted">
               <figcaption>雙手舉棒 (active-assisted shoulder flexion)</figcaption>
             </figure>
@@ -1306,7 +1306,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">患臂離開桌面，每個物件均由 0° 穩定起步</span>
+            <span class="lv-line">手臂離開桌面，每個物件均由 0° 穩定起步</span>
             <span class="lv-line">慢慢主動抬高手臂至治療師選定的 60° 或以上目標</span>
             <span class="lv-line">相機不量度抓握或捏力；FTHUE Level 必須由職業治療師選擇</span>
           </p>
@@ -1335,7 +1335,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <summary>詳情</summary>
           <p class="lv-note">
             <span class="lv-line">坐在椅子或輪椅，手臂離開桌面</span>
-            <span class="lv-line">伸出患手 → 輕輕合手 → 張開手</span>
+            <span class="lv-line">伸出手 → 輕輕合手 → 張開手</span>
             <span class="lv-line">空手模擬，不拿實物</span>
             <span class="lv-line">身體保持正中，避免過度側彎</span>
           </p>
@@ -1352,14 +1352,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           <div class="level-motion double">
             <figure>
               <img src="img/advanced/hand_clothes_peg.gif"
-                alt="患手三指輕捏拿起衣物，移到晾衫繩，再張開放下"
+                alt="三指輕捏拿起衣物，移到晾衫繩，再張開放下"
                 loading="lazy" decoding="async"
                 data-testid="gif-level-6-clothes-peg">
               <figcaption>衣夾晾衫</figcaption>
             </figure>
             <figure>
               <img src="img/advanced/hand_chopsticks.gif"
-                alt="患手三指輕捏拿起點心，移到中央大碟，再張開放下"
+                alt="三指輕捏拿起點心，移到中央大碟，再張開放下"
                 loading="lazy" decoding="async"
                 data-testid="gif-level-6-chopsticks">
               <figcaption>筷子點心</figcaption>
@@ -1373,12 +1373,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <details class="level-details">
           <summary>詳情</summary>
           <p class="lv-note">
-            <span class="lv-line">坐在椅子或輪椅，患手拇指、食指及中指入鏡</span>
-            <span class="lv-line">六款活動都使用患手三點捏握，不需肩或肘角度</span>
+            <span class="lv-line">坐在椅子或輪椅，拇指、食指及中指入鏡</span>
+            <span class="lv-line">六款活動都使用三點捏握，不需肩或肘角度</span>
             <span class="lv-line">六個功能活動：插花／筷子點心／衣夾晾衫／啤牌／麻雀／煮蛋炒飯</span>
             <span class="lv-line">先張開三指，輕輕合手拿起；用手的位置移動，再張開放下</span>
-            <span class="lv-line">筷子點心／衣夾晾衫：患手揸住真筷子／衣夾，校準時一齊揸住開合幾次</span>
-            <span class="lv-line">只偵測已選患手的可見開合，不識別工具或量度力度</span>
+            <span class="lv-line">筷子點心／衣夾晾衫：手持真筷子／衣夾，校準時一同開合數次</span>
+            <span class="lv-line">只偵測已選那隻手的可見開合，不識別工具或量度力度</span>
           </p>
         </details>
       </article>
@@ -1393,12 +1393,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         Wing1990hk（Tak Wah Park，CC BY 3.0）。完整來源及授權網址：
         <a href="image-sources.json">image-sources.json</a></p>
         <p>香港地標相片（Level 3／4「香港遊」，共 77 張，全部來自 Wikimedia Commons，
-        授權為 CC0／公有領域／CC BY／CC BY-SA，相片經裁剪及縮細）攝影者：
+        授權為 CC0／公有領域／CC BY／CC BY-SA，相片經裁剪及縮小）攝影者：
         Alexkom000、Mk2010、Diego Delso、LN9267、EditQ、Béria Lima de Rodríguez、Sparktour、Underwaterbuffalo、Wpcpey、Aethelfirth、Smallpei、Rehman Abubakr、Suicasmo、WiNG、Jan Kranendonk、Ank Kumar、姒姓賢寧、Deror_avi、Photo by TonySKTO、MyPlace2015 mm、Wing1990hk、Tusginewko、Katie Chan、Enochlau、Hankt、Kārlis Dambrāns from Latvia、Spielvogel (Spielvogel Archiv)、Bernard Spragg. NZ、Chong Fat、Yumeto、British Hker、Rob Young from United Kingdom、HK Arun、Minghong、Andrew Martin、Rutger van der Maar、Husyewl Lmsiuyu RAUOM、Lord Jaraxxus、xiquinhosilva、SH6188、N509FZ、Masanchuen、Qwer132477、Prosperity Horizons、Benh LIEU SONG (Flickr)、李家宇、User:Ahleong、Baycrest、C J B Scholten at English Wikipedia、FHKE (Flickr)、山民主義、Erc Chw、Krimuk2.0、hkgalbert、MAUOSREEGU DAVMUR。
-        每張相嘅標題、攝影者、授權及來源網址：
+        每張相片的標題、攝影者、授權及來源網址：
         <a href="image-sources.json">image-sources.json</a></p>
-        <p>Level 3／4「茶樓飲茶」嘅 30 款點心、蒸籠同四位屋企人插圖（img/dimsum/）全部係電腦生成圖像，
-        唔係真實相片，亦唔係真人。</p>
+        <p>Level 3／4「茶樓飲茶」的 30 款點心、蒸籠及四位家人插圖（img/dimsum/）全部是電腦生成圖像，
+        並非真實相片，亦非真人。</p>
       </details>
     </footer>
   </div>
@@ -1485,11 +1485,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       </div>
     </div>
     <div class="card simple-card" data-accordion="affected-side">
-      <h2><span>患側方向</span><span class="selected-preview" id="preview-affected-side">請選擇</span></h2>
+      <h2><span>訓練：</span><span class="selected-preview" id="preview-affected-side">請選擇</span></h2>
       <div class="card-body">
         <div class="option-row" id="affectedSideOptions">
-          <button class="option-btn" data-side="left" data-testid="button-affected-left">左患側</button>
-          <button class="option-btn" data-side="right" data-testid="button-affected-right">右患側</button>
+          <button class="option-btn" data-side="left" data-testid="button-affected-left">左手</button>
+          <button class="option-btn" data-side="right" data-testid="button-affected-right">右手</button>
         </div>
         <p id="affectedSideError" style="min-height:20px;margin:8px 0 0;color:#a1261b;font-weight:800;text-align:center;"></p>
       </div>
@@ -1517,17 +1517,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       </div>
     </div>
     <details class="advanced-settings" id="advancedSettings" data-testid="details-advanced-settings">
-      <summary><span>進階設定（治療師用）</span><small>難度等，一般唔使改</small></summary>
+      <summary><span>進階設定（治療師用）</span><small>難度等，一般無須更改</small></summary>
       <div class="advanced-body">
     <div id="sceneOptionSlot" data-testid="slot-scene-options"></div>
     <div class="card collapsible collapsed" id="shoulderExerciseModeCard" data-accordion="shoulder-exercise-mode" hidden>
       <h2><span>訓練方式</span>
-        <span class="selected-preview" id="preview-shoulder-exercise-mode">患臂主動</span></h2>
+        <span class="selected-preview" id="preview-shoulder-exercise-mode">單手主動</span></h2>
       <div class="card-body">
         <div class="option-row" id="shoulderExerciseModeOptions">
           <button class="option-btn selected" type="button" data-shoulder-exercise-mode="active"
             data-testid="button-shoulder-mode-active">
-            患臂主動
+            單手主動
           </button>
           <button class="option-btn" type="button" data-shoulder-exercise-mode="assisted-stick"
             data-testid="button-shoulder-mode-assisted-stick">
@@ -1535,7 +1535,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           </button>
         </div>
         <p id="shoulderExerciseModeHint" style="margin:8px 0 0;color:#555;text-align:center;font-weight:700;">
-          患臂自行抬高
+          手臂自行抬高
         </p>
       </div>
     </div>
@@ -1556,19 +1556,19 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <div class="option-row" id="laundryDifficultyOptions">
           <button class="option-btn selected" type="button" data-laundry-difficulty="story">
             故事版（預設）
-            <small>洗衫 → 晾衫 → 摺衫 → 入櫃；手移到着燈位置，再夾</small>
+            <small>洗衫 → 晾衫 → 摺衫 → 入櫃；手移到亮燈位置，再夾</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="basic">
             舊版衫架（基本：一架）
             <small>任何衣物可放到晾衫架任何位置</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="zones2">
-            着燈兩架
-            <small>進階一：左右兩個架，擺到着燈嗰個架先算啱</small>
+            亮燈兩架
+            <small>進階一：左右兩個架，放到亮燈的架才算正確</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="zones">
-            着燈四架
-            <small>進階二：四個架（2×2），擺到着燈嗰個架先算啱</small>
+            亮燈四架
+            <small>進階二：四個架（2×2），放到亮燈的架才算正確</small>
           </button>
           <button class="option-btn" type="button" data-laundry-difficulty="sort2">
             分類兩架
@@ -1591,27 +1591,27 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             <small>食物可放到雪櫃內任何位置</small>
           </button>
           <button class="option-btn" type="button" data-fridge-difficulty="zones">
-            進階：着燈六格
-            <small>雪櫃分六格，每次隨機着燈一格，要放入着燈嗰格；練習向唔同高度及角度遞手</small>
+            進階：亮燈六格
+            <small>雪櫃分六格，每次隨機亮燈一格，須放入亮燈的一格；練習向不同高度及角度伸手</small>
           </button>
         </div>
       </div>
     </div>
     <div class="card collapsible collapsed" id="cookSqueezeCard" data-accordion="cook-squeeze" hidden>
-      <h2><span>煮飯：握力器揸幾多下</span>
-        <span class="selected-preview" id="preview-cook-squeeze">中（22 下）</span></h2>
+      <h2><span>煮飯：握力器按壓次數</span>
+        <span class="selected-preview" id="preview-cook-squeeze">中（22 次）</span></h2>
       <div class="card-body">
         <div class="option-row" id="cookSqueezeOptions">
           <button class="option-btn" type="button" data-cook-squeeze="less">
-            少（13 下）
-            <small>每步次數約減半（最少 1 下），適合手較易攰嘅病人</small>
+            少（13 次）
+            <small>每步次數約減半（最少 1 次），適合手部較易疲倦時使用</small>
           </button>
           <button class="option-btn selected" type="button" data-cook-squeeze="normal">
-            中（22 下）
+            中（22 次）
             <small>抓鬆飯 3 → 打蛋 4 → 拌蛋 4 → 洗蔥 3 → 切蔥 5 → 熱鍋 2 → 落油 2 → 倒飯 3 → 落鹽 4 → 落蔥花 5 → 熄火 1 → 上碟 8</small>
           </button>
           <button class="option-btn" type="button" data-cook-squeeze="more">
-            多（35 下）
+            多（35 次）
             <small>每步次數約 ×1.5</small>
           </button>
         </div>
@@ -1678,7 +1678,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <h2><span>字體大小</span><span class="selected-preview" id="preview-font">中</span></h2>
       <div class="card-body">
       <div class="option-row" id="fontOptions">
-        <button class="option-btn" data-font="24">細</button>
+        <button class="option-btn" data-font="24">小</button>
         <button class="option-btn selected" data-font="36">中</button>
         <button class="option-btn" data-font="52">大</button>
         <button class="option-btn" data-font="70">特大</button>
@@ -1694,7 +1694,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="option-btn" type="button" data-speed-display="on" data-testid="button-speed-display-on">開（顯示）</button>
       </div>
       <p style="margin:8px 0 0;color:#555;text-align:center;font-weight:700;">
-        開咗之後，遊戲畫面左下角會顯示每秒幀數、追蹤時間同鏡頭解像度。
+        開啟後，遊戲畫面左下角會顯示每秒幀數、追蹤時間及鏡頭解像度。
       </p>
       </div>
     </div>
@@ -1720,7 +1720,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         治療師全程監督。
       </p>
       <ul class="safety-list" id="safetyChecklist">
-        <li data-testid="text-safety-item-stable">坐姿穩定｜<span data-testid="text-safety-item-support">Level 2 桌面承托｜Level 3–7 患臂離桌</span></li>
+        <li data-testid="text-safety-item-stable">坐姿穩定｜<span data-testid="text-safety-item-support">Level 2 桌面承托｜Level 3–7 手臂離桌</span></li>
         <li data-testid="text-safety-item-baseline">開始前由治療師核對</li>
         <li data-testid="text-safety-item-practice">先試 3 次</li>
         <li data-testid="text-safety-item-rest">隨時休息／停止</li>
@@ -1752,7 +1752,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <h1 style="font-size:20px;">相機校準</h1>
       </div>
       <div class="calib-info">
-        <span class="pixel-count" id="pixelCount" aria-live="polite">鏡頭對緊…</span>
+        <span class="pixel-count" id="pixelCount" aria-live="polite">鏡頭對準中…</span>
       </div>
       <div class="calib-hint" id="calibHint">
         鏡頭對準
@@ -1761,7 +1761,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         style="padding:9px;margin-top:8px;">左右反轉</button>
       <div class="detect-box-card" id="detectBoxCard" data-testid="panel-detect-box" hidden>
         <div class="detect-box-title">偵測範圍（綠框）<span id="detectBoxWidthLabel" data-testid="text-detect-box-width">闊 76%</span></div>
-        <p class="detect-box-note">病人坐喺綠框入面。框外嘅人唔會被追蹤。</p>
+        <p class="detect-box-note">請坐在綠框內。框外的人不會被追蹤。</p>
         <label class="detect-box-row"><span>左邊界</span>
           <input type="range" id="detectBoxLeft" data-testid="range-detect-box-left" min="0" max="45" step="1" value="12" aria-label="偵測範圍左邊界"></label>
         <label class="detect-box-row"><span>右邊界</span>
@@ -1894,14 +1894,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <strong id="sessionRestTitle">休息</strong>
         <span id="sessionRestBody">放下雙手，放鬆肩膀。</span>
         <div class="session-rest-count" id="sessionRestCount">00:00</div>
-        <button type="button" id="btnSessionRestResume" data-testid="button-session-rest-resume" style="min-height:56px;padding:14px 22px;border:2px solid #fff;border-radius:12px;background:#fff;color:#0C3F35;font:900 19px/1.2 inherit;cursor:pointer;">患者已準備好，繼續訓練</button>
+        <button type="button" id="btnSessionRestResume" data-testid="button-session-rest-resume" style="min-height:56px;padding:14px 22px;border:2px solid #fff;border-radius:12px;background:#fff;color:#0C3F35;font-family:inherit;font-weight:900;font-size:clamp(19px,2.6vw,24px);line-height:1.2;cursor:pointer;">繼續訓練</button>
       </div>
       <div class="safety-pause" id="safetyPauseOverlay" role="alertdialog" aria-live="assertive"
         data-testid="panel-safety-pause">
         <strong id="safetyPauseTitle">暫停</strong>
         <span id="safetyPauseBody"></span>
         <div class="safety-pause-actions">
-          <button type="button" id="btnSafetyPauseResume" data-testid="button-safety-pause-resume">患者已準備好，繼續</button>
+          <button type="button" id="btnSafetyPauseResume" data-testid="button-safety-pause-resume">繼續</button>
           <button type="button" class="ghost" id="btnSafetyPauseStop" data-testid="button-safety-pause-stop">停止這一節</button>
           <button type="button" class="ghost" id="btnSafetyPauseHome" data-testid="button-safety-pause-home">返回主頁</button>
         </div>
@@ -1909,9 +1909,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
       <div class="stop-confirm" id="stopConfirmOverlay" role="alertdialog" aria-live="assertive"
         data-testid="panel-stop-confirm">
         <strong>停止這一節？</strong>
-        <span>停止後會安全結束這一節，相機會關閉；已記錄的資料不會自動匯出或消失。</span>
         <div class="stop-confirm-reasons" id="stopReasonRow">
-          <button type="button" data-stop-reason="participant_request" data-testid="button-stop-reason-participant">患者要求停止</button>
+          <button type="button" data-stop-reason="participant_request" data-testid="button-stop-reason-participant">想停止</button>
           <button type="button" data-stop-reason="pain_or_discomfort" data-testid="button-stop-reason-pain">身體狀況（治療師記錄）</button>
           <button type="button" data-stop-reason="fatigue" data-testid="button-stop-reason-fatigue">疲勞</button>
           <button type="button" data-stop-reason="technical" data-testid="button-stop-reason-technical">技術或追蹤問題</button>
@@ -1952,9 +1951,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           data-testid="button-selfie-background" hidden>自拍</button>
         <button class="game-control-btn therapist-btn" id="btnCompObserve" aria-label="治療師代償觀察記錄"
           data-testid="button-compensation-observe">代償觀察</button>
-        <button class="game-control-btn" id="btnPause" aria-label="暫停遊戲">Ⅱ 暫停</button>
-        <button class="game-control-btn rest-btn" id="btnGameRest" aria-label="休息"
-          data-testid="button-game-rest">休息</button>
+        <button class="game-control-btn rest-btn" id="btnGameRest" aria-label="暫停或休息"
+          data-testid="button-game-rest">暫停／休息</button>
         <button class="game-control-btn stop-btn" id="btnGameStop" aria-label="停止這一節"
           data-testid="button-game-stop">停止</button>
       </div>
@@ -2211,7 +2209,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         };
     }
     function affectedDirectionLabel() {
-        return isLevel4WipeGame() ? "伸肘向外畫弧" : isLevel4Tabletop() ? isLevel3Tabletop() ? "right" === activeAffectedSide() ? "向右患側外滑" : "向左患側外滑" : "承托下伸肘向上前送" : isShoulderFlexionLevel() ? "3" === state.level ? "肩屈曲至治療師選定的 30–60° 目標" : "4" === state.level ? "肩屈曲至治療師選定的 60° 或以上目標" : "用患手三點捏握運送到功能目標" : "right" === activeAffectedSide() ? "向畫面右外下方放置" : "向畫面左外下方放置";
+        return isLevel4WipeGame() ? "伸肘向外畫弧" : isLevel4Tabletop() ? isLevel3Tabletop() ? "right" === activeAffectedSide() ? "向右邊外滑" : "向左邊外滑" : "承托下伸肘向上前送" : isShoulderFlexionLevel() ? "3" === state.level ? "肩屈曲至治療師選定的 30–60° 目標" : "4" === state.level ? "肩屈曲至治療師選定的 60° 或以上目標" : "用三點捏握運送到功能目標" : "right" === activeAffectedSide() ? "向畫面右外下方放置" : "向畫面左外下方放置";
     }
     function isPublicLevel5VerticalFlow() {
         return "5" === state.level && ![ "fridge", "cards", "mahjong", "xmastree" ].includes(state.theme);
@@ -7893,17 +7891,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function safetyLog(event, payload) {}
     const SAFETY_LEVEL_NOTES = {
         2: "手臂放桌面；肩、肘、腕及路徑入鏡。",
-        3: "患臂離桌；軀幹及全臂入鏡。",
-        4: "患臂離桌；軀幹及全臂入鏡。",
-        5: "患臂離桌；伸手、輕合、張手。",
-        67: "患手三指張開、輕捏拿起、移動，再張開放下。"
+        3: "手臂離桌；軀幹及全臂入鏡。",
+        4: "手臂離桌；軀幹及全臂入鏡。",
+        5: "手臂離桌；伸手、輕合、張手。",
+        67: "三指張開、輕捏拿起、移動，再張開放下。"
     }, SAFETY_LEVEL_TITLES = {
         2: "FTHUE Level 2 · 桌面承托訓練",
         3: "FTHUE Level 3 · 肩屈曲 30–60°",
         4: "FTHUE Level 4 · 肩屈曲 60° 或以上",
-        5: "FTHUE Level 5 · 患手握放練習",
-        67: "FTHUE Level 6 · 患手三點捏握功能任務"
-    }, SAFETY_DEFAULT_ITEMS = [ "坐姿穩定｜Level 2 桌面承托｜Level 3–7 患臂離桌", "開始前由治療師核對", "先試 3 次", "隨時休息／停止", "慢、穩" ], SAFETY_LEVEL_4_ITEMS = [ "治療師全程監督。", "坐穩，患臂離桌，抬至目標。", "先試 3 次；慢、穩。" ], SAFETY_LEVEL_5_ITEMS = [ "坐穩；伸手、輕合、張手。", "身體保持正中。", "先試 3 次。", "慢、穩；可休息。", "治療師全程監督。" ], SAFETY_LEVEL_67_ITEMS = [ "坐穩；患手三指張開、輕捏拿起、移動，再張開放下。", "先選擇功能活動；筷子點心或衣夾晾衫才使用真實工具。", "先試 3 次。", "慢、穩；可休息。", "治療師全程監督；如使用實體工具，確認拿法正確。" ];
+        5: "FTHUE Level 5 · 握放練習",
+        67: "FTHUE Level 6 · 三點捏握功能任務"
+    }, SAFETY_DEFAULT_ITEMS = [ "坐姿穩定｜Level 2 桌面承托｜Level 3–7 手臂離桌", "開始前由治療師核對", "先試 3 次", "隨時休息／停止", "慢、穩" ], SAFETY_LEVEL_4_ITEMS = [ "治療師全程監督。", "坐穩，手臂離桌，抬至目標。", "先試 3 次；慢、穩。" ], SAFETY_LEVEL_5_ITEMS = [ "坐穩；伸手、輕合、張手。", "身體保持正中。", "先試 3 次。", "慢、穩；可休息。", "治療師全程監督。" ], SAFETY_LEVEL_67_ITEMS = [ "坐穩；三指張開、輕捏拿起、移動，再張開放下。", "先選擇功能活動；筷子點心或衣夾晾衫才使用真實工具。", "先試 3 次。", "慢、穩；可休息。", "治療師全程監督；如使用實體工具，確認拿法正確。" ];
     let safetyGatePending = null;
     window.openSafetyGate = function(levelKey, onContinue, onBack) {
         safetyGatePending = {
@@ -7984,16 +7982,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if (restPauseActive) return;
         restPauseActive = !0, state.paused = !0, sessionSafety.restCount++, sessionSafety.restStartedAtMs = nowMs();
         const overlay = document.getElementById("sessionRestOverlay"), title = document.getElementById("sessionRestTitle"), body = document.getElementById("sessionRestBody");
-        title && (title.textContent = "休息"), body && (body.textContent = "放下雙手、放鬆肩膀。"), 
-        overlay && overlay.classList.add("show"), sessionSafety.restCount;
+        title && (title.textContent = "休息"), body && (body.textContent = "放下雙手、放鬆肩膀。");
+        const count = document.getElementById("sessionRestCount");
+        count && (count.hidden = !0), overlay && overlay.classList.add("show"), sessionSafety.restCount;
     }
     function endRest() {
         if (!restPauseActive) return;
         const elapsed = Math.max(0, Math.round((nowMs() - sessionSafety.restStartedAtMs) / 1e3));
         sessionSafety.restTotalSec += elapsed, sessionSafety.restStartedAtMs = 0, restPauseActive = !1;
         const overlay = document.getElementById("sessionRestOverlay");
-        overlay && overlay.classList.remove("show"), safetyPauseActive || (state.paused = !1), 
-        sessionSafety.restCount;
+        overlay && overlay.classList.remove("show");
+        const count = document.getElementById("sessionRestCount");
+        count && (count.hidden = !1), safetyPauseActive || (state.paused = !1), sessionSafety.restCount;
     }
     function openStopConfirm() {
         const overlay = document.getElementById("stopConfirmOverlay");
@@ -8036,8 +8036,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         counts[kind] = (counts[kind] || 0) + 1, counts[kind];
         const alertEl = document.getElementById("compAlert");
         counts[kind] >= 2 ? (sessionSafety.compensationPauseCount++, sessionSafety.difficultyReducedCount++, 
-        alertEl && (alertEl.style.display = "block", alertEl.textContent = "已第 " + counts[kind] + " 次觀察到「" + (COMPENSATION_LABELS[kind] || kind) + "」。建議先暫停、讓患者休息，並縮短滑行距離或降低難度後再繼續。"), 
-        showSafetyPause("請先暫停", "治療師已兩次觀察到「" + (COMPENSATION_LABELS[kind] || kind) + "」。請讓患者放下雙手、放鬆肩膀，並把物件或目標移近（縮短距離），確認無疼痛、無代償後才繼續。", {
+        alertEl && (alertEl.style.display = "block", alertEl.textContent = "已第 " + counts[kind] + " 次觀察到「" + (COMPENSATION_LABELS[kind] || kind) + "」。建議先暫停、休息一下，並縮短滑行距離或降低難度後再繼續。"), 
+        showSafetyPause("請先暫停", "治療師已兩次觀察到「" + (COMPENSATION_LABELS[kind] || kind) + "」。請放下雙手、放鬆肩膀，並把物件或目標移近（縮短距離），確認無疼痛、無代償後才繼續。", {
             reason: "repeated_compensation_" + kind
         })) : alertEl && (alertEl.style.display = "block", alertEl.textContent = "已記錄：" + (COMPENSATION_LABELS[kind] || kind) + "（第 " + counts[kind] + " 次）。");
     }
@@ -8172,6 +8172,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         restPauseActive = !1, safetyPauseActive = !1, hideSafetyPause(), closeStopConfirm();
         const restOverlay = document.getElementById("sessionRestOverlay");
         restOverlay && restOverlay.classList.remove("show");
+        const restCountEl = document.getElementById("sessionRestCount");
+        restCountEl && (restCountEl.hidden = !1);
         const alertEl = document.getElementById("compAlert");
         alertEl && (alertEl.style.display = "none", alertEl.textContent = "");
         const panel = document.getElementById("compPanel");
@@ -8183,15 +8185,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     window.sessionSafety = sessionSafety, window.MAX_HOLD_MS = 3e4, window.RELEASE_DIFFICULTY_LIMIT = RELEASE_DIFFICULTY_LIMIT, 
     window.SAFETY_LEVEL_NOTES = SAFETY_LEVEL_NOTES;
     const CALIB_LEVEL_BRIEF = {
-        3: '<b>Level 3 肩屈曲設定</b><br>患者持續握住所選物件；不需對鏡頭做抓放。治療師選擇 30–60° 相機估算目標。<br><span lang="en">OT selects a 30–60° camera-estimated target. Practise 3 slow, steady attempts.</span><br><span style="color:#7d1a12;">注意：角度不是量角器 ROM；軟件不會自動 FTHUE 分級。</span>',
-        4: '<b>Level 4 肩屈曲設定</b><br>患者持續握住所選物件；不需對鏡頭做抓放。治療師選擇 60° 或以上相機估算目標。<br><span lang="en">OT selects a camera-estimated target of 60° or above. Practise 3 slow, steady attempts.</span><br><span style="color:#7d1a12;">注意：軟件不會自動偵測代償，代償需由治療師人手觀察及確認。</span>',
-        5: "<b>Level 5 個人化放手標準</b><br>校準時拍到的「張開手」幅度，就是本節的放手標準；<b>患者不需要張到完全伸直</b>，只需張回自己校準時的幅度就可以放下。<br>拿取用「<b>輕輕合手拿起</b>」，不要大力握實；拿住物件超過 <b>5 秒</b> 系統會自動暫停，提示放下物件、張開手、放鬆。<br>預設使用<b>較大物件及較短距離</b>；如連續放手困難，系統會提示重新評估。",
-        67: '<b>Level 6 患手三點捏握功能任務</b><br>六款活動都用已選患手：插花、筷子點心、衣夾晾衫、啤牌、麻雀用三點捏握（先張開三指，輕捏拿起，用手的位置移動，再張開放下）；煮蛋炒飯則揸住握力器（Digi-Flex）成隻手揸實再放鬆計一下。<br><span lang="en">All six activities use the selected affected hand: five tasks use a tripod pinch (open three fingers, lightly pinch to pick up, move with the hand, then reopen to release); egg fried rice uses a whole-hand squeeze on a hand exerciser (squeeze, then relax = one count).</span><br>網頁不識別實體工具，亦不量度握力或捏力。<br>筷子點心、衣夾晾衫及煮蛋炒飯由患手揸住真筷子／衣夾／握力器玩：校準同遊戲全程揸住工具，系統會對照參加者自己揸住工具時嘅開合幅度嚟判斷夾起、放開或揸實、放鬆。<br><span style="color:#7d1a12;">注意：相機追蹤只控制遊戲，亦不作診斷或自動 FTHUE 分級。</span>'
+        3: '<b>Level 3 肩屈曲設定</b><br>持續握住所選物件；不需對鏡頭做抓放。治療師選擇 30–60° 相機估算目標。<br><span lang="en">OT selects a 30–60° camera-estimated target. Practise 3 slow, steady attempts.</span><br><span style="color:#7d1a12;">注意：角度不是量角器 ROM；軟件不會自動 FTHUE 分級。</span>',
+        4: '<b>Level 4 肩屈曲設定</b><br>持續握住所選物件；不需對鏡頭做抓放。治療師選擇 60° 或以上相機估算目標。<br><span lang="en">OT selects a camera-estimated target of 60° or above. Practise 3 slow, steady attempts.</span><br><span style="color:#7d1a12;">注意：軟件不會自動偵測代償，代償需由治療師人手觀察及確認。</span>',
+        5: "<b>Level 5 個人化放手標準</b><br>校準時拍到的「張開手」幅度，就是本節的放手標準；<b>不需要張到完全伸直</b>，只需張回自己校準時的幅度就可以放下。<br>拿取用「<b>輕輕合手拿起</b>」，不要大力握實；拿住物件超過 <b>5 秒</b> 系統會自動暫停，提示放下物件、張開手、放鬆。<br>預設使用<b>較大物件及較短距離</b>；如連續放手困難，系統會提示重新評估。",
+        67: '<b>Level 6 三點捏握功能任務</b><br>六款活動都用已選嗰隻手：插花、筷子點心、衣夾晾衫、啤牌、麻雀用三點捏握（先張開三指，輕捏拿起，用手的位置移動，再張開放下）；煮蛋炒飯則揸住握力器（Digi-Flex）成隻手揸實再放鬆計一下。<br><span lang="en">All six activities use the selected affected hand: five tasks use a tripod pinch (open three fingers, lightly pinch to pick up, move with the hand, then reopen to release); egg fried rice uses a whole-hand squeeze on a hand exerciser (squeeze, then relax = one count).</span><br>網頁不識別實體工具，亦不量度握力或捏力。<br>筷子點心、衣夾晾衫及煮蛋炒飯由揸住真筷子／衣夾／握力器玩：校準同遊戲全程揸住工具，系統會對照參加者自己揸住工具時嘅開合幅度嚟判斷夾起、放開或揸實、放鬆。<br><span style="color:#7d1a12;">注意：相機追蹤只控制遊戲，亦不作診斷或自動 FTHUE 分級。</span>'
     };
     function renderCalibLevelBrief() {
         const el = document.getElementById("calibLevelBrief");
         if (!el) return;
-        const key = state.level || "4", modeBrief = shoulderExerciseModeAvailable(key) ? "<b>" + shoulderExerciseProfile().cue + "</b><br>" + ("assisted-stick" === state.shoulderExerciseMode ? '雙手持 1 磅棍；只追蹤患側。<br><span lang="en">Both hands hold the stick; affected arm tracked only.</span><br>' : '持續握住治療師選定的物件；只追蹤患側。<br><span lang="en">Keep holding the OT-selected object; affected arm tracked only.</span><br>') + '網頁只追蹤肩屈曲，不偵測抓握或放手。<br><span lang="en">The website tracks shoulder flexion only, not grasp or release.</span><br>' : "";
+        const key = state.level || "4", modeBrief = shoulderExerciseModeAvailable(key) ? "<b>" + shoulderExerciseProfile().cue + "</b><br>" + ("assisted-stick" === state.shoulderExerciseMode ? '雙手持 1 磅棍；只追蹤訓練側。<br><span lang="en">Both hands hold the stick; affected arm tracked only.</span><br>' : '持續握住治療師選定的物件；只追蹤訓練側。<br><span lang="en">Keep holding the OT-selected object; affected arm tracked only.</span><br>') + '網頁只追蹤肩屈曲，不偵測抓握或放手。<br><span lang="en">The website tracks shoulder flexion only, not grasp or release.</span><br>' : "";
         el.innerHTML = modeBrief + (CALIB_LEVEL_BRIEF[key] || CALIB_LEVEL_BRIEF[4]);
     }
     function resetNormalCalibration() {
@@ -8222,35 +8224,35 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             tag: "FTHUE Level 2",
             name: "桌面承托訓練",
             gameType: "dwell",
-            actionLabel: "患臂桌面承托，由中線向患側作肩水平外展，再返回中線"
+            actionLabel: "手臂桌面承托，由中線向訓練側作肩水平外展，再返回中線"
         },
         3: {
             id: "3",
             tag: "FTHUE Level 3",
             name: "肩屈曲 30–60°",
             gameType: "dwell",
-            actionLabel: "持續握住物件，患臂肩屈曲至治療師選定目標；不偵測抓放"
+            actionLabel: "持續握住物件，手臂肩屈曲至治療師選定目標；不偵測抓放"
         },
         4: {
             id: "4",
             tag: "FTHUE Level 4",
             name: "肩屈曲 60° 或以上",
             gameType: "dwell",
-            actionLabel: "持續握住物件，患臂肩屈曲至治療師選定的 60° 或以上目標；不偵測抓放"
+            actionLabel: "持續握住物件，手臂肩屈曲至治療師選定的 60° 或以上目標；不偵測抓放"
         },
         5: {
             id: "5",
             tag: "FTHUE Level 5",
-            name: "患手握放練習",
+            name: "握放練習",
             gameType: "grasp",
-            actionLabel: "伸出患手、輕輕合手、張開手"
+            actionLabel: "伸出隻手、輕輕合手、張開手"
         },
         67: {
             id: "67",
             tag: "FTHUE Level 6",
-            name: "患手三點捏握功能任務",
+            name: "三點捏握功能任務",
             gameType: "pinch",
-            actionLabel: "患手三指張開、輕捏拿起、移動，再張開放下"
+            actionLabel: "三指張開、輕捏拿起、移動，再張開放下"
         }
     }, LEVEL6_TASKS = {
         flowers: {
@@ -8259,7 +8261,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "pinch",
             label: "插花",
             labelEn: "Flower Arranging",
-            hint: "患手三指張開，輕捏拿起花材，移到花瓶等一等，就會自動放下（張開三指亦可放下）；返到花材處先張開三指再捏下一枝",
+            hint: "三指張開，輕捏拿起花材，移到花瓶等一等，就會自動放下（張開三指亦可放下）；返到花材處先張開三指再捏下一枝",
             actionCue: "三指張開 → 輕捏拿起 → 移到花瓶 → 等一等自動放下"
         },
         chopsticks: {
@@ -8268,7 +8270,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "dwell",
             label: "筷子點心",
             labelEn: "Chopstick Dim Sum",
-            hint: "患手揸住真筷子。用食指尖對準點心，停住便會夾起；移到中央大碟，停住便會放下",
+            hint: "揸住真筷子。用食指尖對準點心，停住便會夾起；移到中央大碟，停住便會放下",
             actionCue: "食指尖對準 → 停住夾起 → 移到目標 → 停住放下"
         },
         peg: {
@@ -8277,7 +8279,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "pinch",
             label: "衣夾晾衫",
             labelEn: "Cloth-Peg Laundry",
-            hint: "患手揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先放鬆再攞下一件",
+            hint: "揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先放鬆再攞下一件",
             actionCue: "放鬆 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上"
         },
         cards: {
@@ -8286,7 +8288,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "pinch",
             label: "啤牌",
             labelEn: "Playing Cards",
-            hint: "患手三指張開，輕捏拿起指定花色嘅啤牌，移到患側放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一張",
+            hint: "三指張開，輕捏拿起指定花色嘅啤牌，移到放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一張",
             actionCue: "三指張開 → 輕捏拿起 → 移到放牌區 → 等一等自動放下"
         },
         mahjong: {
@@ -8295,7 +8297,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "pinch",
             label: "麻雀",
             labelEn: "Mahjong",
-            hint: "患手三指張開，輕捏拿起一組麻雀，移到患側放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一組",
+            hint: "三指張開，輕捏拿起一組麻雀，移到放牌區等一等，就會自動放下（張開三指亦可放下）；先張開三指再捏下一組",
             actionCue: "三指張開 → 輕捏拿起 → 移到放牌區 → 等一等自動放下"
         },
         cooking: {
@@ -8304,7 +8306,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "grasp",
             label: "煮蛋炒飯",
             labelEn: "Cook Egg Fried Rice",
-            hint: "患手揸住握力器（Digi-Flex），成隻手揸一下再放鬆計一次；每一步揸夠次數就煮到",
+            hint: "揸住握力器（Digi-Flex），成隻手揸一下再放鬆計一次；每一步揸夠次數就煮到",
             actionCue: "揸一下握力器 → 放鬆 ＝ 1 次"
         },
         xmastree: {
@@ -8313,24 +8315,24 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "pinch",
             label: "佈置聖誕樹",
             labelEn: "Decorate the Christmas Tree",
-            hint: "患手揸住復康夾或者手指練習器。捏住攞起飾物，一直捏住擺上聖誕樹，等一等就會自動掛好（鬆開亦可掛好）；每個階段之後放鬆隻手休息",
+            hint: "揸住復康夾或者手指練習器。捏住攞起飾物，一直捏住擺上聖誕樹，等一等就會自動掛好（鬆開亦可掛好）；每個階段之後放鬆隻手休息",
             actionCue: "捏住攞起飾物 → 一直捏住擺上聖誕樹 → 等一等自動掛好"
         }
     };
     function level6TaskProfile() {
         const task = LEVEL6_TASKS[state.level6Task] || LEVEL6_TASKS.chopsticks;
         if ("peg" === task.id && !1 !== state.laundryPegStory) return Object.assign({}, task, {
-            hint: "患手揸住真衣夾。手移到着燈位置，捏住衣夾攞起件衫；移到目的地等一等，就會自動放低",
+            hint: "揸住真衣夾。手移到着燈位置，捏住衣夾攞起件衫；移到目的地等一等，就會自動放低",
             actionCue: "移手到着燈位置 → 捏住衣夾攞起 → 移到目的地 → 等一等自動放低"
         });
         if ("chopsticks" !== task.id) return task;
         if (!0 === state.dimsumServe) return Object.assign({}, task, {
-            hint: "患手揸住真筷子。睇邊個想食乜，筷子尖指住嗰款點心等一等夾起，夾去佢度等一等放低",
+            hint: "揸住真筷子。睇邊個想食乜，筷子尖指住嗰款點心等一等夾起，夾去佢度等一等放低",
             actionCue: "筷子尖指住點心 → 等一等夾起 → 夾去想食嗰位 → 等一等放低"
         });
         const basic = "complex" !== state.dimsumDifficulty;
         return Object.assign({}, task, {
-            hint: basic ? "患手揸住真筷子。食指尖對準任何點心，停住夾起，再移到中央大碟停住放下" : "患手揸住真筷子。食指尖對準落單點心，停住夾起，再移到中央大碟停住放下"
+            hint: basic ? "揸住真筷子。食指尖對準任何點心，停住夾起，再移到中央大碟停住放下" : "揸住真筷子。食指尖對準落單點心，停住夾起，再移到中央大碟停住放下"
         });
     }
     function level6TaskForTheme(themeId) {
@@ -8345,15 +8347,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     const SHOULDER_EXERCISE_MODES = {
         active: {
             label: "主動",
-            setup: "患臂自行抬高｜Lift with affected arm",
-            cue: "患臂主動肩屈曲｜Active affected-arm shoulder flexion",
-            patient: "患臂自行慢慢抬高"
+            setup: "手臂自行抬高｜Lift with affected arm",
+            cue: "單手主動肩屈曲｜Active affected-arm shoulder flexion",
+            patient: "手臂自行慢慢抬高"
         },
         "assisted-stick": {
             label: "雙手持 1 磅棍（主動輔助）",
             setup: "雙手握棍，健手協助｜Hold stick with both hands; unaffected hand assists",
             cue: "雙手持 1 lb 棍主動輔助｜Active-assisted with both hands on a 1 lb stick",
-            patient: "雙手握 1 lb 棍，健手協助患臂慢慢抬高"
+            patient: "雙手握 1 lb 棍，兩隻手一齊慢慢抬高"
         }
     };
     function currentLevel() {
@@ -8435,7 +8437,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const enabled = isFridgeGame();
         if (card.hidden = !enabled, !enabled) return;
         const zones = "zones" === state.fridgeDifficulty;
-        document.getElementById("preview-fridge-difficulty").textContent = zones ? "進階：着燈六格" : "基本", 
+        document.getElementById("preview-fridge-difficulty").textContent = zones ? "進階：亮燈六格" : "基本", 
         document.querySelectorAll("#fridgeDifficultyOptions [data-fridge-difficulty]").forEach(button => {
             const selected = button.dataset.fridgeDifficulty === state.fridgeDifficulty;
             button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
@@ -8603,7 +8605,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const th = getTheme();
                 renderSettingsTitle(), document.getElementById("settingsContext").textContent = currentLevel().tag + " · " + themeShownTitle(th) + " · " + th.actionLabelFor(state.level) + (shoulderExerciseModeAvailable() ? " · " + shoulderExerciseProfile().label : "");
                 const setupGuide = document.getElementById("cameraSetupGuide");
-                setupGuide && (setupGuide.textContent = "2" === state.level ? "相機：患側前斜約 45°；肩、肘、腕及桌面入鏡。" : "3" === state.level || "4" === state.level ? "相機：橫放，患側前斜約 30–45°；軀幹及全臂入鏡。" : "相機：患手及手指入鏡。"), 
+                setupGuide && (setupGuide.textContent = "2" === state.level ? "相機：訓練側前斜約 45°；肩、肘、腕及桌面入鏡。" : "3" === state.level || "4" === state.level ? "相機：橫放，訓練側前斜約 30–45°；軀幹及全臂入鏡。" : "相機：訓練手及手指入鏡。"), 
                 renderShoulderExerciseModeSettings(), renderHandCheckSettings(), renderShoulderTargetSettings(), 
                 renderLaundryDifficultySettings(), renderLaundry5PlaySettings(), renderDimsumServeSettings(), 
                 renderFridgeDifficultySettings(), renderCookSqueezeSettings(), renderLevel6GripSettings(), 
@@ -8624,7 +8626,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     }
                     if ("supermarket" === id && ("3" === state.level || "4" === state.level || isShop5Game())) {
                         const bar = document.createElement("div");
-                        bar.className = "dimsum-mode-bar", bar.dataset.shopListBar = "1", bar.innerHTML = '<span class="dm-label">購物單長度</span>' + Object.keys(SHOP_LIST_SIZES).map(k => '<button type="button" class="dm-btn" data-shop-list="' + k + '">' + SHOP_LIST_LABELS[k] + '<small style="display:block;font-weight:600;font-size:12px">約 ' + buildShopSteps(buildShopList(k)).filter(s => "rep" === s.kind).length + (isShop5Game() ? " 次攞放" : " 次抬手") + "</small></button>").join("");
+                        bar.className = "dimsum-mode-bar", bar.dataset.shopListBar = "1", bar.innerHTML = '<span class="dm-label">購物單長度</span>' + Object.keys(SHOP_LIST_SIZES).map(k => '<button type="button" class="dm-btn" data-shop-list="' + k + '">' + SHOP_LIST_LABELS[k] + '<small style="display:block;font-weight:600;font-size:12px">約 ' + buildShopSteps(buildShopList(k)).filter(s => "rep" === s.kind).length + (isShop5Game() ? " 次取放" : " 次抬手") + "</small></button>").join("");
                         const syncBar = () => bar.querySelectorAll(".dm-btn").forEach(b => b.classList.toggle("selected", b.dataset.shopList === shopListSizeKey()));
                         if (bar.addEventListener("click", e => {
                             const b = e.target.closest("[data-shop-list]");
@@ -8633,7 +8635,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         }), syncBar(), slot.appendChild(bar), isShop5Game()) {
                             const note = document.createElement("div");
                             note.dataset.shop5RealNote = "1", note.style.cssText = "margin-top:6px;font-size:13px;font-weight:600;line-height:1.4;color:#5a4a36", 
-                            note.textContent = dealText("八達通同環保袋：可以畀病人揸住真嘅卡同袋。嗰幾下唔使揸拳頭，亦唔使打開手。", "Octopus card and shopping bag: the patient may hold a real card and bag. Those steps need no fist and no open hand."), 
+                            note.textContent = dealText("八達通及環保袋：可以手持真卡及真袋。這幾個步驟無須握拳，亦無須張開手。", "Octopus card and shopping bag: the patient may hold a real card and bag. Those steps need no fist and no open hand."), 
                             slot.appendChild(note);
                         }
                     }
@@ -8703,12 +8705,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const btn = e.target.closest(".option-btn");
         if (!btn) return;
         document.querySelectorAll("#affectedSideOptions .option-btn").forEach(b => b.classList.remove("selected")), 
-        btn.classList.add("selected"), state.affectedSide = btn.dataset.side, document.getElementById("preview-affected-side").textContent = "right" === state.affectedSide ? "右患側" : "左患側", 
+        btn.classList.add("selected"), state.affectedSide = btn.dataset.side, document.getElementById("preview-affected-side").textContent = "right" === state.affectedSide ? "右手" : "左手", 
         document.getElementById("affectedSideError").textContent = "";
         const goCalibError = document.getElementById("goCalibError");
         goCalibError && (goCalibError.textContent = "");
     });
-    const HAND_CHECK_NOTE_ON = "預設：只接納患側手。校準後會鎖定病人隻手繼續追蹤，標籤不穩定時亦不會突然跳去其他手。", HAND_CHECK_NOTE_OFF = "關閉後畫面內任何一隻手都可以操作（仍會優先鎖定校準時嗰隻手）。只適合認知清醒、明白要用患側手、而且治療師在旁監督嘅病人。";
+    const HAND_CHECK_NOTE_ON = "預設：只接納訓練手。校準後會鎖定訓練手繼續追蹤，標籤不穩定時亦不會突然跳到另一隻手。", HAND_CHECK_NOTE_OFF = "關閉後畫面內任何一隻手都可以操作（仍會優先鎖定校準時的那隻手）。只適合認知清醒、明白要使用訓練手，並有治療師在旁監督時使用。";
     function renderHandCheckSettings() {
         const block = document.getElementById("handCheckBlock");
         if (!block) return;
@@ -8982,7 +8984,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     }(ctx, video, rectW, rectH));
                 }
                 if (res.detected) {
-                    if (document.getElementById("pixelCount").textContent = isShoulderFlexionLevel() ? "✅ 偵測到已選患側肩及手肘" : "✅ 偵測到手部", 
+                    if (document.getElementById("pixelCount").textContent = isShoulderFlexionLevel() ? "✅ 偵測到已選訓練側肩及手肘" : "✅ 偵測到手部", 
                     privacyOn && privacyWindowPts && function(ctx, video, rectW, rectH, points) {
                         if (!(video && video.readyState >= 2 && video.videoWidth > 0)) return null;
                         const pts = (points || []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y));
@@ -9029,9 +9031,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                         c.moreOpenMs = 0, hint.textContent = function() {
                                             if (isLevel6RealToolTask()) {
                                                 const w = level6ToolWords();
-                                                return "請慢慢" + w.open + "同" + w.close + w.noun + "幾次。";
+                                                return "請慢慢" + w.open + "及" + w.close + w.noun + "數次。";
                                             }
-                                            return isLevel6DigiflexTask() ? "請揸住握力器，放鬆、揸實幾次。" : isPegMode() ? "請先放鬆打開。" : isPinchMode() ? "請先張開手指。" : "請先張開手。";
+                                            return isLevel6DigiflexTask() ? "請手持握力器，放鬆、握緊數次。" : isPegMode() ? "請先放鬆打開。" : isPinchMode() ? "請先張開手指。" : "請先張開手。";
                                         }());
                                     }
                                 }
@@ -9119,7 +9121,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 } else {
                     if (document.getElementById("pixelCount").textContent = function(res, frame) {
                         {
-                            if (frame && !frame.fresh) return "鏡頭重新連接緊…";
+                            if (frame && !frame.fresh) return "鏡頭重新連接中…";
                             const d = handAdmitDiag;
                             return (isLevel6() || "5" === state.level) && "affected-hand-not-detected" === (res && res.reason || "") && d.hands > 0 && "size" !== d.path && "far" !== d.path && "on" === d.check ? CALIB_WAIT_TEXT + "（可將「左右手檢查」設為「關」）" : CALIB_WAIT_TEXT;
                         }
@@ -9224,9 +9226,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         btn && updatePreview("preview-font", btn.textContent.trim());
     }), window.enterCalibrationFlow = enterCalibrationFlow, document.getElementById("btnGoCalib").addEventListener("click", async () => {
         if (!state.affectedSide) {
-            document.getElementById("affectedSideError").textContent = "請先選擇患側";
+            document.getElementById("affectedSideError").textContent = "請先選擇左手或右手";
             const goCalibError = document.getElementById("goCalibError");
-            goCalibError && (goCalibError.textContent = "請先在上方揀「患側方向」");
+            goCalibError && (goCalibError.textContent = "請先在上方選擇左手或右手");
             const card = document.querySelector('[data-accordion="affected-side"]');
             card && (card.classList.remove("collapsed"), card.classList.remove("attention-flash"), 
             card.offsetWidth, card.classList.add("attention-flash"), card.scrollIntoView({
@@ -9234,7 +9236,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 block: "center"
             }));
             try {
-                speakCantonese("請先選擇患側");
+                speakCantonese("請先選擇左手或右手");
             } catch (_e) {}
             return;
         }
@@ -9313,7 +9315,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? isLaundryStory5Game() ? [ "揸拳頭，攞起件衫", "擺去着燈嗰度", "打開隻手，放低" ] : [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "supermarket" === theme ? [ "揸拳頭，攞起貨品", "擺去着燈嗰度", "打開隻手，放低" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? isTeaServeGame() ? [ "睇邊個想食乜", "揸拳頭，攞起點心", "擺去佢度，打開隻手" ] : [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
     }
     function updateRulesForActivity() {
-        const th = getTheme(), shoulderModeCue = shoulderExerciseModeAvailable() ? shoulderExerciseProfile().cue + " · " : "", actionCue = "2" === state.level ? "患臂桌面承托 → 由中線向患側外滑 → 返回中線" : "3" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 30°／40°／50°／60° 目標 → 返回 0°" : "4" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 60° 或以上目標 → 返回 0°" : "67" === state.level ? activeLevel67ToolProfile().actionCue : "張手 → 輕握 → 放手";
+        const th = getTheme(), shoulderModeCue = shoulderExerciseModeAvailable() ? shoulderExerciseProfile().cue + " · " : "", actionCue = "2" === state.level ? "手臂桌面承托 → 由中線向訓練側外滑 → 返回中線" : "3" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 30°／40°／50°／60° 目標 → 返回 0°" : "4" === state.level ? shoulderModeCue + "0° 起點 → 治療師選定 60° 或以上目標 → 返回 0°" : "67" === state.level ? activeLevel67ToolProfile().actionCue : "張手 → 輕握 → 放手";
         if ("2" !== state.level) {
             const rulesPlain = document.getElementById("rulesContent");
             return rulesPlain && (rulesPlain.innerHTML = '<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:14px;">' + themePlayTitle(th) + "</div>" + plainStartLines().map((line, i) => '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;"><span style="flex:0 0 auto;display:inline-block;width:46px;height:46px;line-height:46px;text-align:center;background:#1a1a1a;color:#fff;border-radius:50%;font-weight:800;font-size:24px;">' + (i + 1) + '</span><span style="font-size:clamp(28px,4.4vw,40px);font-weight:900;line-height:1.3;">' + line + "</span></div>").join("") + '<div style="padding-top:12px;margin-top:6px;border-top:1px dashed #d0c9be;color:#5a5a5a;font-size:22px;font-weight:700;">慢慢嚟，唔使急</div>'), 
@@ -9322,11 +9324,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if (usesAdvancedThemeModule()) {
             const r = "cooking" === state.theme && isLevel6DigiflexTask() ? ADV_RULES.cooking_digiflex : ADV_RULES[state.theme], rulesEl0 = document.getElementById("rulesContent");
             return rulesEl0 && (rulesEl0.innerHTML = `<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:12px;">${themeShownTitle(th)}</div><div style="font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.35;margin-bottom:16px;">${actionCue}</div><div style="font-size:17px;color:#5a5a5a;line-height:1.5;">${r.lines[0]}</div>`), 
-            void (window.__CURRENT_RULES_CANTONESE = ("2" === state.level ? "按職業治療師選定的桌面承托玩法移動。慢慢做，不計速度。" : "3" === state.level || "4" === state.level ? shoulderExerciseProfile().patient + "至治療師所選目標，再返回。相機只追蹤已選患側手臂；角度只作訓練估算。" : "67" === state.level ? activeLevel67ToolProfile().actionCue + "。移到位置。" : "先張開手，輕輕合手拿起。移到位置，再張開手放下。") + r.lines[0] + "慢慢來。");
+            void (window.__CURRENT_RULES_CANTONESE = ("2" === state.level ? "按職業治療師選定的桌面承托玩法移動。慢慢做，不計速度。" : "3" === state.level || "4" === state.level ? shoulderExerciseProfile().patient + "至治療師所選目標，再返回。相機只追蹤已選訓練側手臂；角度只作訓練估算。" : "67" === state.level ? activeLevel67ToolProfile().actionCue + "。移到位置。" : "先張開手，輕輕合手拿起。移到位置，再張開手放下。") + r.lines[0] + "慢慢來。");
         }
         const rulesEl = document.getElementById("rulesContent");
-        rulesEl && (rulesEl.innerHTML = "2" === state.level ? `<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:12px;">桌面肩水平外展</div><div style="font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.35;margin-bottom:16px;">${actionCue}</div><div style="font-size:17px;color:#5a5a5a;">只移動已選患側手臂；返回中線後才開始下一次</div>` : `<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:12px;">${themeShownTitle(th)}</div><div style="font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.35;margin-bottom:16px;">${actionCue}</div><div style="font-size:17px;color:#5a5a5a;">由中線拿取 · ${affectedDirectionLabel()}</div>`), 
-        window.__CURRENT_RULES_CANTONESE = "2" === state.level ? "患側前臂保持桌面承托。由中線向患側外滑，再返回中線。只需患側手臂，不用拿起或握放物件。" : "3" === state.level || "4" === state.level ? `${shoulderExerciseProfile().patient}至治療師所選目標，把${th.itemWord}送到目標，再返回。相機只追蹤已選患側手臂；角度只作訓練估算。` : "67" === state.level ? `${activeLevel67ToolProfile().actionCue}。將${th.itemWord}移到同款目標。慢慢來。` : `先張開手。輕輕合手拿起${th.itemWord}，不用大力握。移到同款目標，再張開手放下。慢慢來。`;
+        rulesEl && (rulesEl.innerHTML = "2" === state.level ? `<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:12px;">桌面肩水平外展</div><div style="font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.35;margin-bottom:16px;">${actionCue}</div><div style="font-size:17px;color:#5a5a5a;">只移動已選訓練側手臂；返回中線後才開始下一次</div>` : `<div style="font-size:22px;font-weight:800;color:#0a7d75;margin-bottom:12px;">${themeShownTitle(th)}</div><div style="font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.35;margin-bottom:16px;">${actionCue}</div><div style="font-size:17px;color:#5a5a5a;">由中線拿取 · ${affectedDirectionLabel()}</div>`), 
+        window.__CURRENT_RULES_CANTONESE = "2" === state.level ? "訓練側前臂保持桌面承托。由中線向訓練側外滑，再返回中線。只需訓練側手臂，不用拿起或握放物件。" : "3" === state.level || "4" === state.level ? `${shoulderExerciseProfile().patient}至治療師所選目標，把${th.itemWord}送到目標，再返回。相機只追蹤已選訓練側手臂；角度只作訓練估算。` : "67" === state.level ? `${activeLevel67ToolProfile().actionCue}。將${th.itemWord}移到同款目標。慢慢來。` : `先張開手。輕輕合手拿起${th.itemWord}，不用大力握。移到同款目標，再張開手放下。慢慢來。`;
     }
     let rulesStartTimer = 0, gameStartInProgress = !1, gameCameraPrime = null;
     function configureInlineCameraVideo(videoEl) {
@@ -9555,8 +9557,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 try {
                     themeMusicFresh();
                 } catch (_e) {}
-                trackPromptReset(!0), resetSessionSafety(), resetSafetyRuntime(), document.getElementById("btnPause").textContent = "Ⅱ 暫停", 
-                document.getElementById("btnPause").classList.remove("pause-active"), usesAdvancedThemeModule() || isLevel4StandaloneGame() || (showLevelUpBanner(), 
+                trackPromptReset(!0), resetSessionSafety(), resetSafetyRuntime(), usesAdvancedThemeModule() || isLevel4StandaloneGame() || (showLevelUpBanner(), 
                 ensureFoodsClearOfInstructions()), gameTimerId && clearInterval(gameTimerId), gameTimerId = setInterval(() => {
                     if (!state.paused && state.running) if (xmasFinaleActive()) xmasFinaleActive() && nowMs() - xmasStory.finale.startedMs >= 6e3 && endGame(); else if (timeLeft--, 
                     updateHUD(), timeLeft <= 0) {
@@ -10376,9 +10377,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         lastLevelShown = tier;
         const banner = document.getElementById("levelIntroBanner"), persistBar = document.getElementById("persistentRules");
         let msg = "", cantoneseMsg = "", persistText = "";
-        const itemWord0 = getTheme().itemWord, okTag = "2" === state.level ? '<span style="color:#0a7d75;">由中線向患側外滑 → 返回中線</span>' : `<span style="color:#0a7d75;">中線拿取 → ${affectedDirectionLabel()}</span>`;
+        const itemWord0 = getTheme().itemWord, okTag = "2" === state.level ? '<span style="color:#0a7d75;">由中線向訓練側外滑 → 返回中線</span>' : `<span style="color:#0a7d75;">中線拿取 → ${affectedDirectionLabel()}</span>`;
         0 === tier ? (msg = "2" === state.level ? '<div style="font-size:20px;font-weight:900;">桌面肩水平外展：向外，再返回</div>' : `<div style="font-size:20px;font-weight:900;">中線拿取 → ${affectedDirectionLabel()}</div>`, 
-        cantoneseMsg = "2" === state.level ? "遊戲開始。患側前臂放在桌面承托，由中線向患側外滑，再返回中線。" : "4" === state.level ? `遊戲開始。前臂放在桌面。手掌或滑墊停在${itemWord0}上，沿中線慢慢向前，再在目標停住。` : "67" === state.level ? `遊戲開始。${activeLevel67ToolProfile().actionCue}。將${itemWord0}移到同款目標。` : `遊戲開始。張開手，輕輕合手拿起${itemWord0}。移到同款目標，再張開手放下。`, 
+        cantoneseMsg = "2" === state.level ? "遊戲開始。訓練側前臂放在桌面承托，由中線向訓練側外滑，再返回中線。" : "4" === state.level ? `遊戲開始。前臂放在桌面。手掌或滑墊停在${itemWord0}上，沿中線慢慢向前，再在目標停住。` : "67" === state.level ? `遊戲開始。${activeLevel67ToolProfile().actionCue}。將${itemWord0}移到同款目標。` : `遊戲開始。張開手，輕輕合手拿起${itemWord0}。移到同款目標，再張開手放下。`, 
         "2" !== state.level && (cantoneseMsg = ""), persistText = okTag) : 1 === tier ? (msg = '<div style="font-size:20px;font-weight:900;">動物阻路可搬開</div>', 
         cantoneseMsg = "有動物阻住，搬開佢。", persistText = okTag + "<br><span>動物阻路：搬到空白位</span>") : (msg = `<div style="font-size:20px;font-weight:900;">${tier} 隻動物 · 阻路可搬開</div>`, 
         cantoneseMsg = `有${tier}隻動物。阻住就搬開佢。`, persistText = okTag + "<br><span>動物阻路：搬到空白位</span>"), 
@@ -10389,7 +10390,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             setPromptSlot("rules");
         }, 5e3);
     }
-    const VOICE_WARNING_TEXT = "提提姑娘：呢部機搵唔到廣東話語音，指示可能會用其他語音讀出。", VOICE_WARNING_TEXT_EN = "Note for therapist: no Cantonese voice was found on this device. Instructions may be read in another voice.";
+    const VOICE_WARNING_TEXT = "提示：此裝置找不到廣東話語音，指示可能會以其他語音讀出。", VOICE_WARNING_TEXT_EN = "Note for therapist: no Cantonese voice was found on this device. Instructions may be read in another voice.";
     function updateVoiceWarning() {
         const el = document.getElementById("voiceWarning");
         if (!el) return !1;
@@ -10428,7 +10429,6 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         document.querySelector(".game-stage")?.classList.remove("patient-shoulder-hud"), 
         document.querySelector(".game-stage")?.classList.remove("public-clean-hud"), document.querySelector(".game-stage")?.classList.remove("patient-card-instruction"), 
         document.querySelector(".game-stage")?.classList.remove("patient-level5-instruction"), 
-        document.getElementById("btnPause").classList.remove("pause-active"), document.getElementById("btnPause").textContent = "Ⅱ 暫停", 
         document.getElementById("calibChecklist").classList.remove("active"), state.sessionMode = movementRecordingApi.available ? "training" : "trial", 
         state.shoulderExerciseMode = "active", shoulderFlexionController && shoulderFlexionController.setExerciseMode("active"), 
         state.qaMode = !1, showScreen("level");
@@ -10470,15 +10470,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         document.querySelector(".game-stage")?.classList.remove("patient-shoulder-hud"), 
         document.querySelector(".game-stage")?.classList.remove("public-clean-hud"), document.querySelector(".game-stage")?.classList.remove("patient-card-instruction"), 
         document.querySelector(".game-stage")?.classList.remove("patient-level5-instruction"), 
-        document.getElementById("btnPause").classList.remove("pause-active"), document.getElementById("btnPause").textContent = "Ⅱ 暫停", 
         renderActivityLibrary(), showScreen("library");
     }), document.getElementById("btnSelfieBackground").addEventListener("click", () => {
         state.selfieMode = !state.selfieMode, syncGameBackgroundMode();
-    }), document.getElementById("btnPause").addEventListener("click", () => {
-        state.paused = !state.paused;
-        const pauseBtn = document.getElementById("btnPause");
-        pauseBtn.textContent = state.paused ? "▶ 繼續" : "Ⅱ 暫停", pauseBtn.classList.toggle("pause-active", state.paused), 
-        pauseBtn.setAttribute("aria-label", state.paused ? "繼續遊戲" : "暫停遊戲");
     });
     const movementRecordingApi = "function" == typeof startMovementRecording ? {
         available: !0,
@@ -11541,12 +11535,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             updateVoiceWarning();
         } catch (_e) {}
         const hint = document.getElementById("calibHint"), openCheck = document.getElementById("calibOpenCheck"), closeCheck = document.getElementById("calibCloseCheck");
-        if (isShoulderFlexionLevel()) hint.textContent = "已選患側肩、手肘及軀幹入鏡；患臂自然垂低。"; else if (isLevel6RealToolTask()) {
+        if (isShoulderFlexionLevel()) hint.textContent = "已選訓練側肩、手肘及軀幹入鏡；手臂自然垂低。"; else if (isLevel6RealToolTask()) {
             const w = level6ToolWords();
-            hint.textContent = "患手揸住" + (w.holding || w.noun) + "入鏡。慢慢" + w.open + "、" + w.close + "幾次。", 
+            hint.textContent = "手持" + (w.holding || w.noun) + "入鏡。慢慢" + w.open + "、" + w.close + "數次。", 
             openCheck.textContent = "○ " + (w.openFull || w.open + w.noun), closeCheck.textContent = "○ " + w.close + w.noun;
-        } else isLevel6DigiflexTask() ? (hint.textContent = "患手揸住握力器，成隻手入鏡。「偵測」打咗剔就可以按「開始遊戲」。想更貼合自己手力，可以先放鬆、揸實幾次（可選）。", 
-        openCheck.textContent = "○ 放鬆揸住握力器（可選）", closeCheck.textContent = "○ 揸實握力器（可選）") : isChopsticksMode() ? hint.textContent = "患手揸住筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。" : isLevel6() || isLevel67BareMode() ? (hint.textContent = "拇指、食指、中指入鏡。先張開，再輕捏。", 
+        } else isLevel6DigiflexTask() ? (hint.textContent = "手持握力器，整隻手入鏡。「偵測」出現剔號便可按「開始遊戲」。如想更貼合個人手力，可先放鬆、握緊數次（可選）。", 
+        openCheck.textContent = "○ 放鬆握力器（可選）", closeCheck.textContent = "○ 握緊握力器（可選）") : isChopsticksMode() ? hint.textContent = "手持筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。" : isLevel6() || isLevel67BareMode() ? (hint.textContent = "拇指、食指、中指入鏡。先張開，再輕捏。", 
         openCheck.textContent = "○ 張開三指", closeCheck.textContent = "○ 三指輕捏") : isPegMode() ? (hint.textContent = "手掌及指尖入鏡。先放鬆，再輕輕合手指。", 
         openCheck.textContent = "○ 放鬆打開", closeCheck.textContent = "○ 輕輕合手指") : "grasp" === state.gameType ? (hint.textContent = "掌心向鏡頭。張到可達幅度，再輕合手。", 
         openCheck.textContent = "○ 張手", closeCheck.textContent = "○ 輕合手") : hint.textContent = "手掌／滑墊入鏡；見綠點即可。";
@@ -11621,7 +11615,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             busy: !1
         };
     }
-    const CALIB_STALL_REACQUIRE_MS = 2500, CALIB_STALL_MAX_ATTEMPTS = 2, CALIB_FORCE_START_AFTER_MS = 3e3, CALIB_WAIT_TEXT = "鏡頭對緊…";
+    const CALIB_STALL_REACQUIRE_MS = 2500, CALIB_STALL_MAX_ATTEMPTS = 2, CALIB_FORCE_START_AFTER_MS = 3e3, CALIB_WAIT_TEXT = "鏡頭對準中…";
     function hideCalibForceStart() {
         const btn = document.getElementById("btnCalibForceStart");
         btn && (btn.hidden = !0);
@@ -11961,10 +11955,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         67: "輕輕捏起"
     }, LEVEL_ACTION = {
         2: "桌面承托訓練",
-        3: "患側肩屈曲 30–60°",
-        4: "患側肩屈曲 60° 或以上",
-        5: "患手握放練習",
-        67: "患手三點捏握功能任務"
+        3: "訓練側肩屈曲 30–60°",
+        4: "訓練側肩屈曲 60° 或以上",
+        5: "握放練習",
+        67: "三點捏握功能任務"
     };
     function themePlayTitle(th) {
         if (th && "5" === state.level) {
@@ -11990,7 +11984,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     const LEVEL4_GUIDE_ASSETS = {
         dimsum: {
             src: "img/advanced/level4_lateral_forward_slide_v2.gif",
-            alt: "患側手肘由屈曲起始，前臂沿枱面向前滑"
+            alt: "訓練側手肘由屈曲起始，前臂沿枱面向前滑"
         },
         wipewindow: {
             src: "img/advanced/level4_lateral_forward_slide_v2.gif",
@@ -12014,7 +12008,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             title: "荃灣街景相片",
             goal: "把荃灣街景相片送到同名的大型相片目標",
             shoulderTitle: "香港遊",
-            shoulderGoal: "到站落車，舉起望遠鏡睇風景，望清楚就影到一張風景卡",
+            shoulderGoal: "到站下車，舉起望遠鏡觀賞風景，看清楚便拍下一張風景卡",
             shoulderThumbnail: "img/advanced/hk_tour_thumb.jpg",
             shoulderThumbnailAlt: "望遠鏡同三張香港風景卡",
             itemWord: "街景相片",
@@ -12053,7 +12047,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         bowlinglane: mkTheme({
             id: "bowlinglane",
             title: "荃灣保齡球場",
-            goal: "抬高患側上肢到目標角度，保齡球就會滾上球道，撞冧全部樽",
+            goal: "抬高手臂到目標角度，保齡球便會滾上球道，擊倒全部球瓶",
             itemWord: "保齡球",
             difficulty: "肩前屈抬臂",
             targetStyle: "panel",
@@ -12064,7 +12058,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         basketball: mkTheme({
             id: "basketball",
             title: "荃灣籃球場",
-            goal: "抬高患側上肢到目標角度，籃球就會飛上籃框，好波入咗！",
+            goal: "抬高手臂到目標角度，籃球便會飛向籃框入籃",
             itemWord: "籃球",
             difficulty: "肩前屈抬臂",
             targetStyle: "panel",
@@ -12075,9 +12069,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         xmastree: mkTheme({
             id: "xmastree",
             title: "佈置聖誕樹",
-            goal: "揸拳頭攞起飾物，擺上聖誕樹，打開隻手就掛好",
-            level6Goal: "捏住攞起飾物，擺上聖誕樹，等一等就掛好",
-            shoulderGoal: "每舉一下掛一件：圍燈飾、掛飾物、放禮物，最後放大星星上樹頂",
+            goal: "握拳拿起飾物，放上聖誕樹，張開手便掛好",
+            level6Goal: "捏住拿起飾物，放上聖誕樹，稍等便掛好",
+            shoulderGoal: "每舉一次掛一件：圍燈飾、掛飾物、放禮物，最後把大星星放上樹頂",
             itemWord: "飾物",
             difficulty: "肩前屈抬臂",
             targetStyle: "panel",
@@ -12088,8 +12082,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         supermarket: mkTheme({
             id: "supermarket",
             title: "去超市買餸",
-            goal: "抬高患側上肢到目標角度就攞到一件貨：跟購物單買齊、拍卡俾錢、返屋企放入雪櫃同廚櫃",
-            level5Goal: "揸拳頭攞起貨品，擺去着燈嗰度，打開隻手放低：買齊、拍卡、返屋企收好",
+            goal: "抬高手臂到目標角度便取得一件貨品：按購物單買齊、拍卡付款、回家放入雪櫃及廚櫃",
+            level5Goal: "握拳拿起貨品，放到亮燈位置，張開手放下：買齊、拍卡、回家收好",
             itemWord: "貨品",
             difficulty: "肩前屈抬臂",
             targetStyle: "panel",
@@ -12100,14 +12094,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         bilateral: mkTheme({
             id: "bilateral",
             title: "檯面肩水平外展",
-            goal: "患側前臂承托，由中線向患側外滑，再返回中線",
+            goal: "訓練側前臂承托，由中線向訓練側外滑，再返回中線",
             itemWord: "目標",
             difficulty: "桌面承托",
             targetStyle: "steamer",
             thumbnail: "img/siumai.png",
             thumbnailAlt: "檯面承托肩水平外展向外滑點心遊戲",
-            verbFor: () => "前臂承托 → 由中線向患側外滑（肩水平外展）",
-            actionLabelFor: () => "向患側外滑；返回中線後再開始下一次",
+            verbFor: () => "前臂承托 → 由中線向訓練側外滑（肩水平外展）",
+            actionLabelFor: () => "向訓練側外滑；返回中線後再開始下一次",
             categoriesFor: () => [ {
                 type: "siumai",
                 itemLabel: "燒賣",
@@ -12126,7 +12120,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             difficulty: "容易至中等",
             targetStyle: "panel",
             thumbnail: "img/advanced/level4_cartoon_side_forward.png",
-            thumbnailAlt: "患手伸肘向外畫弧的 Level 4 練習",
+            thumbnailAlt: "伸肘向外畫弧的 Level 4 練習",
             verbFor: () => "屈肘開始 → 伸肘向前 → 肩水平外展",
             actionLabelFor: () => "手臂保持枱面高度；伸肘向前後，肩水平外展由左至右抹窗",
             categoriesFor: () => []
@@ -12154,7 +12148,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             thumbnail: "img/advanced/level4_mahjongwash_real_life.gif",
             thumbnailAlt: "實景示範：檯面前伸後作肩水平外展及內收畫圈",
             verbFor: () => "肩屈曲＋伸肘前伸 → 肩水平外展／內收畫圈",
-            actionLabelFor: () => "較難：檯面前伸後畫圈；只追蹤已選患側手臂",
+            actionLabelFor: () => "較難：檯面前伸後畫圈；只追蹤已選訓練側手臂",
             categoriesFor: () => []
         }),
         buspay: mkTheme({
@@ -12174,7 +12168,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             id: "dimsum",
             title: "茶樓飲茶",
             goal: "基本前伸：將手穩定送到目標",
-            shoulderGoal: "舉手揭蒸籠，睇下今籠係咩點心；同屋企人剔滿點心紙就埋單",
+            shoulderGoal: "舉手揭開蒸籠，看看這一籠是甚麼點心；與家人剔滿點心紙便結帳",
             shoulderThumbnail: "img/dimsum/yum_cha_thumb.jpg",
             shoulderThumbnailAlt: "揭開緊嘅蒸籠同五籠點心",
             itemWord: "點心",
@@ -12219,34 +12213,34 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         chopstick_dimsum: mkTheme({
             id: "chopstick_dimsum",
             title: "筷子點心",
-            goal: "患手揸住真筷子，夾起點心並放到目標",
+            goal: "手持真筷子，夾起點心並放到目標",
             itemWord: "點心",
             difficulty: "三點捏握運送",
             targetStyle: "panel",
             thumbnail: "img/hargau.png",
             thumbnailAlt: "蝦餃點心，代表筷子點心任務",
-            verbFor: () => isDimsumBasicGame() ? "可夾任何點心，移到中央大碟，再張開放下" : "睇落單指示，患手三指輕捏拿起點心，移到中央大碟，再張開放下",
-            actionLabelFor: () => "三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選患手",
+            verbFor: () => isDimsumBasicGame() ? "可夾任何點心，移到中央大碟，再張開放下" : "按落單指示，三指輕捏拿起點心，移到中央大碟，再張開放下",
+            actionLabelFor: () => "三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選的手",
             categoriesFor: () => LEVEL3_THEME_VARIANTS.chopstick_dimsum
         }),
         peg_laundry: mkTheme({
             id: "peg_laundry",
             title: "衣夾晾衫",
-            goal: "患手三指張開、輕捏拿起；移到晾衫繩，再張開放下",
+            goal: "三指張開、輕捏拿起；移到晾衫繩，再張開放下",
             itemWord: "衣物",
             difficulty: "三點捏握運送",
             targetStyle: "panel",
             thumbnail: "img/advanced/g_tshirt_blue.png",
             thumbnailAlt: "上衣待晾，代表衣夾晾衫任務",
-            verbFor: () => "患手三指輕捏拿起衣物，移到晾衫繩，再張開放下",
-            actionLabelFor: () => "三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選患手",
+            verbFor: () => "三指輕捏拿起衣物，移到晾衫繩，再張開放下",
+            actionLabelFor: () => "三指張開 → 輕捏拿起 → 移動 → 張開放下；只偵測已選的手",
             categoriesFor: () => LEVEL3_THEME_VARIANTS.peg_laundry
         }),
         mahjong: mkTheme({
             id: "mahjong",
             title: "麻雀",
             goal: "選一組牌食糊",
-            shoulderGoal: "每舉一下摸一隻牌，摸齊就食糊",
+            shoulderGoal: "每舉一次摸一隻牌，摸齊便食糊",
             itemWord: "麻雀牌",
             difficulty: "中等",
             targetStyle: "panel",
@@ -12278,7 +12272,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             id: "cards",
             title: "啤牌",
             goal: "收集相同花色的啤牌",
-            shoulderGoal: "每舉一下揭一張牌，五張睇牌型",
+            shoulderGoal: "每舉一次揭一張牌，五張看牌型",
             itemWord: "啤牌",
             difficulty: "容易至中等",
             targetStyle: "panel",
@@ -12395,7 +12389,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             title: "衣物分類",
             goal: "將衣物放到相同顏色的洗衣籃",
             shoulderTitle: "洗衫晾衫",
-            shoulderGoal: "洗衫、晾衫、摺衫、入衣櫃，每舉一下做一件",
+            shoulderGoal: "洗衫、晾衫、摺衫、放入衣櫃，每舉一次完成一件",
             itemWord: "衣物",
             difficulty: "容易至中等",
             targetStyle: "panel",
@@ -12440,7 +12434,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         fridge: mkTheme({
             id: "fridge",
             title: "雪櫃收納",
-            goal: "將買返嚟嘅餸菜逐樣放入雪櫃",
+            goal: "將買回來的食物逐一放入雪櫃",
             itemWord: "食物",
             difficulty: "中等",
             targetStyle: "panel",
@@ -14485,7 +14479,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         advLastH = gameCanvas.height, "cooking" === advCurrent && (cook.layout = cookLayout()), 
                         "mahjong" === advCurrent && (mj.layout = mjLayout()), "cards" === advCurrent && cardsNewBoard(!1), 
                         "laundry" === advCurrent && laundrySetup(), "flowers" === advCurrent && flowersSetup()), 
-                        isLevel6DigiflexTask()) handDetected ? (nowMs() < cook.outcomeUntil || nowMs() < cook.readyAt) && setActionPrompt("放鬆", "") : setActionPrompt("患手入鏡", ""); else if (handDetected) {
+                        isLevel6DigiflexTask()) handDetected ? (nowMs() < cook.outcomeUntil || nowMs() < cook.readyAt) && setActionPrompt("放鬆", "") : setActionPrompt("隻手入鏡", ""); else if (handDetected) {
                             const advancedHeld = !(!carrier.heldId && !picker.heldId), advancedHover = !(!carrier.hoverId && !picker.hoverId);
                             if ("tea_serve" === advCurrent) setActionPrompt(function() {
                                 const T = teaServe;
@@ -14501,7 +14495,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                 const advancedArmed = !(!carrier.armed && !picker.armed);
                                 setActionPrompt(isGrasping ? !level6AutoPlaceEnabled() && !level6Strict() || advancedArmed || level6QuickReadyEnabled() ? "捏住" : "先打開隻手" : "捏住攞起", "");
                             } else setActionPrompt("打開隻手", "");
-                        } else setActionPrompt("患手入鏡", "");
+                        } else setActionPrompt("隻手入鏡", "");
                         rewardIsOpen() || advDom && advDom.keep && advDom.keep.classList.contains("show") || ("cooking" === advCurrent ? (cook.announceAt && nowMs() >= cook.announceAt && (cook.announceAt = 0, 
                         cookAnnounce()), !state.qaMode && poseLandmarker && advPoseFrame++ % 2 == 0 && detectPose(document.getElementById("gameVideo")), 
                         function() {
@@ -16073,7 +16067,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         fxUpdateDraw(ctx);
                     }()) : (function() {
                         if (isLevel3Tabletop() && !level3Lateral.calibrated) return dwellTarget = null, 
-                        void setActionPrompt("患手置中", "準備向外滑");
+                        void setActionPrompt("隻手置中", "準備向外滑");
                         if (isLevel3Tabletop()) !function() {
                             dwellTarget = null, dwellStartTime = 0, dwellActive = !1, lastDwellPct = 0, heldItem = null, 
                             gripActive = !1, isGrasping = !1;
@@ -16084,9 +16078,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             item.y = lane.y, item.baseX = item.x, item.baseY = item.y, item.held = !1), level3Lateral.targetHits !== level2LateralLastTargetHit && (level2LateralLastTargetHit = level3Lateral.targetHits, 
                             score += 10, correctCount++, wrongStreak = 0, triggerFeedback(!0), adaptiveNoteTrial("level2_horizontal_abduction", "success"), 
                             activeAffectedSide(), Number(level3Lateral.progress.toFixed(3)), updateHUD(), showLevelUpBanner()), 
-                            level3Lateral.valid) level3Lateral.newFrame ? "hold-at-midline" === level3Lateral.reason ? setActionPrompt("患手保持中線", "重新對位") : "return" === level3Lateral.phase ? setActionPrompt("好！返回中線", "") : setActionPrompt("向患側外滑", "") : setActionPrompt("等待鏡頭", ""); else {
+                            level3Lateral.valid) level3Lateral.newFrame ? "hold-at-midline" === level3Lateral.reason ? setActionPrompt("隻手保持中線", "重新對位") : "return" === level3Lateral.phase ? setActionPrompt("好！返回中線", "") : setActionPrompt("向訓練側外滑", "") : setActionPrompt("等待鏡頭", ""); else {
                                 const reason = String(level3Lateral.reason || "");
-                                reason.startsWith("missing-") || "invalid-torso-reference" === reason ? setActionPrompt("暫停：患側肩、肘、腕及軀幹要入鏡", "") : "not-at-midline" === reason ? setActionPrompt("患手返回中線", "") : reason.startsWith("torso-") ? setActionPrompt("暫停：身體保持正中", "") : setActionPrompt("等待新相機畫面", "");
+                                reason.startsWith("missing-") || "invalid-torso-reference" === reason ? setActionPrompt("暫停：訓練側肩、肘、腕及軀幹要入鏡", "") : "not-at-midline" === reason ? setActionPrompt("訓練手返回中線", "") : reason.startsWith("torso-") ? setActionPrompt("暫停：身體保持正中", "") : setActionPrompt("等待新相機畫面", "");
                             }
                         }(); else {
                             if (isShoulderFlexionLevel()) {
@@ -16197,7 +16191,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             }
                             if (isLevel4Tabletop()) {
                                 if (!level4Reach.framingReady) return dwellTarget = null, dwellStartTime = 0, dwellActive = !1, 
-                                lastDwellPct = 0, void setActionPrompt("iPad 同枱直放 · 約 1 米", "患側肩・手肘・手腕全部入鏡");
+                                lastDwellPct = 0, void setActionPrompt("iPad 同枱直放 · 約 1 米", "訓練側肩・手肘・手腕全部入鏡");
                                 if (!level4Reach.calibrated) {
                                     dwellTarget = null, dwellStartTime = 0, dwellActive = !1, lastDwellPct = 0;
                                     const guide = level4Reach.guidance();
@@ -16235,7 +16229,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                             const pct = Math.round(100 * lastDwellPct);
                                             setActionPrompt(isChopsticksMode() ? "筷子尖停住" : "保持停住", pct + "%");
                                         }
-                                    } else dwellTarget = null, handDetected ? isLevel3Tabletop() ? setActionPrompt("雙手置中", "停在" + getTheme().itemWord + "上") : isLevel4Tabletop() ? setActionPrompt("患手對準", "停在" + getTheme().itemWord + "上") : isShoulderFlexionLevel() ? setActionPrompt("患手在舒適起點", "停在" + getTheme().itemWord + "上") : isChopsticksMode() ? setActionPrompt("筷子尖對準", getTheme().itemWord) : setActionPrompt("移動食指", "移到" + getTheme().itemWord + "上") : setActionPrompt("等待偵測手部", "手放鏡頭前");
+                                    } else dwellTarget = null, handDetected ? isLevel3Tabletop() ? setActionPrompt("雙手置中", "停在" + getTheme().itemWord + "上") : isLevel4Tabletop() ? setActionPrompt("隻手對準", "停在" + getTheme().itemWord + "上") : isShoulderFlexionLevel() ? setActionPrompt("訓練手在舒適起點", "停在" + getTheme().itemWord + "上") : isChopsticksMode() ? setActionPrompt("筷子尖對準", getTheme().itemWord) : setActionPrompt("移動食指", "移到" + getTheme().itemWord + "上") : setActionPrompt("等待偵測手部", "手放鏡頭前");
                                 }
                                 if (heldItem && gripActive && moveHeldItemWithController(), heldItem && gripActive) {
                                     const heldPoint = level4StandardCarryPoint() || (heldItem ? {
@@ -16558,7 +16552,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v162  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v166  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -16789,7 +16783,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
         return frame.fresh && hasCurrentPose ? ("extended" === which ? level4Controller.markExtended() : "horizontal" === which ? level4Controller.markHorizontal() : level4Controller.markFlexed(), 
         level4SyncReachMirror(), level4UpdateCalibrationBar(), level4Reach.stage, level4Reach.reason, 
-        level4Reach.calibrated, level4Reach) : (level4Reach.warning = frame.fresh ? "等待目前畫面的患側手臂 · Waiting for the current affected-arm frame" : "相機畫面未更新 · Waiting for a fresh camera frame", 
+        level4Reach.calibrated, level4Reach) : (level4Reach.warning = frame.fresh ? "等待目前畫面的訓練側手臂 · Waiting for the current affected-arm frame" : "相機畫面未更新 · Waiting for a fresh camera frame", 
         level4UpdateCalibrationBar(), level4Reach);
     }
     function level4UpdateCalibrationBar() {
@@ -16807,7 +16801,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             }, hint = document.getElementById("level4CalibHint");
             hint && (hint.textContent = guide.main);
             const selectedArmLabel = document.getElementById("level4SelectedArmLabel");
-            selectedArmLabel && (selectedArmLabel.textContent = "患側：" + ("left" === activeAffectedSide() ? "左" : "右") + "手臂");
+            selectedArmLabel && (selectedArmLabel.textContent = "訓練：" + ("left" === activeAffectedSide() ? "左" : "右") + "手臂");
             const labels = document.querySelectorAll(".level4-live-readouts .level4-reading > span");
             labels[0] && (labels[0].textContent = "現在"), labels[1] && (labels[1].textContent = "目標");
             const liveAngleReady = shoulder.framingReady && shoulder.gameReady && !0 === shoulder.frame?.fresh && "ready" === shoulder.reason && Number.isFinite(shoulder.estimatedAngle), readouts = document.querySelector(".level4-live-readouts");
@@ -16831,7 +16825,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const auto = level4Reach.autoCalibration || {}, autoGuide = function(auto) {
             const a = auto || {};
             return "countdown" === a.phase ? {
-                main: "治療師請退後；患者保持承托屈肘",
+                main: "治療師請退後；保持承托屈肘",
                 en: "Therapist step away; patient hold supported elbow flexion"
             } : "capture-flexed" === a.phase ? {
                 main: "保持承托屈肘，不要動",
@@ -16843,13 +16837,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 main: "保持伸肘，向外移動後停住",
                 en: "keep-elbow-extended-and-move-outward"
             } : "retry" === a.phase && "pre-anchor-required" === a.reason ? {
-                main: "請讓患者獨自在鏡頭內保持；等候幾秒後重試",
+                main: "請只留一個人在鏡頭內；等候幾秒後重試",
                 en: "Keep patient alone and in frame; wait briefly, then retry"
             } : "retry" === a.phase && "torso-moved/person-changed" === a.reason ? {
-                main: "軀幹位置改變或已換人；請讓同一位患者回到鏡頭後重試",
+                main: "軀幹位置改變或已換人；請讓同一個人回到鏡頭後重試",
                 en: "torso-moved/person-changed"
             } : "selected-arm-lost" === a.reason ? {
-                main: "未見已選患側手臂；請讓肩、肘、手腕回到畫面",
+                main: "未見已選訓練側手臂；請讓肩、肘、手腕回到畫面",
                 en: "selected-arm-lost"
             } : "retry" === a.phase ? {
                 main: "自動標記未完成；可重試或使用手動按鈕",
@@ -16877,7 +16871,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const horizontalReading = document.getElementById("level4ShoulderAbductionReading");
         horizontalReading && (horizontalReading.hidden = !horizontalEnabled);
         const selectedArmLabel = document.getElementById("level4SelectedArmLabel");
-        selectedArmLabel && (selectedArmLabel.textContent = "追蹤患者" + ("left" === activeAffectedSide() ? "左" : "右") + "手臂 · Tracking patient’s " + ("left" === activeAffectedSide() ? "LEFT" : "RIGHT") + " arm");
+        selectedArmLabel && (selectedArmLabel.textContent = "追蹤" + ("left" === activeAffectedSide() ? "左" : "右") + "手臂 · Tracking patient’s " + ("left" === activeAffectedSide() ? "LEFT" : "RIGHT") + " arm");
         const horizontalButton = document.getElementById("btnLevel4MarkHorizontal");
         horizontalButton && (horizontalButton.hidden = !(horizontalEnabled && "capture-horizontal" === level4Reach.stage)), 
         hint && (hint.textContent = window.YCHLanguage?.isEnglish() && guide.en || guide.main);
@@ -17070,11 +17064,14 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
         return "drop" === s.phase && resetPublicPatientVoiceGuideCycle(!1), "";
     }
+    function usesCameraViewBackground() {
+        return !isTeahouseDimsumMode() && [ "tsuenwan", "dimsum", "laundry", "flowers", "chopstick_dimsum", "peg_laundry", "cooking" ].includes(state.theme);
+    }
     function syncGameBackgroundMode() {
-        const stage = document.querySelector(".game-stage"), button = document.getElementById("btnSelfieBackground"), eligible = !isTeahouseDimsumMode() && [ "tsuenwan", "dimsum", "laundry", "flowers", "chopstick_dimsum", "peg_laundry", "cooking" ].includes(state.theme);
-        stage && (stage.classList.toggle("white-game-background", eligible && !state.selfieMode), 
+        const stage = document.querySelector(".game-stage"), button = document.getElementById("btnSelfieBackground"), eligible = usesCameraViewBackground(), useful = usesCameraViewBackground() && !("tsuenwan" === state.theme ? isPhotoCardTheme() : "cooking" === state.theme || isLaundryStoryTheme() || isLaundryCarryStoryGame() || isTeaServeGame());
+        useful || (state.selfieMode = !1), stage && (stage.classList.toggle("white-game-background", eligible && !state.selfieMode), 
         stage.classList.toggle("selfie-game-background", eligible && state.selfieMode)), 
-        button && (button.hidden = !eligible, button.textContent = state.selfieMode ? "白色背景" : "自拍", 
+        button && (button.hidden = !useful, button.textContent = state.selfieMode ? "白色背景" : "自拍", 
         button.setAttribute("aria-label", state.selfieMode ? "切換至白色背景" : "切換至自拍背景"), button.setAttribute("aria-pressed", state.selfieMode ? "true" : "false"));
     }
     function setActionPrompt(main, detail) {
@@ -17121,7 +17118,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         basicOpenStart = 0, basicGraspStart = 0, level5ReadyAlwaysEnabled() || (basicGraspCandidate = "", 
         basicGraspArmed = !1), basicPostReleaseOpenStart && (basicPostReleaseOpenStart = nowMs()), 
         basicContactCandidate = "", void (basicContactUntil = 0);
-        if (detectionHeldGrace) setActionPrompt("鏡頭對準", "患手掌心及指尖入鏡"); else if (heldItem) {
+        if (detectionHeldGrace) setActionPrompt("鏡頭對準", "掌心及指尖入鏡"); else if (heldItem) {
             if (checkHoldTimeout()) return;
             moveHeldItemWithController();
             let onPlate = null, voiceNearPlate = null, onPlateDistance = 1 / 0;
@@ -17610,7 +17607,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         isXmasAnyGame()) {
             const xAuto = Math.max(0, Math.min(correctCount, xmasStory.autoReps || 0));
             document.getElementById("resultCorrectLabel").textContent = resultEnglish ? "Items hung" : "掛好件數", 
-            document.getElementById("resultGrabsLabel").textContent = resultEnglish ? "By yourself" : "自己掛好", 
+            document.getElementById("resultGrabsLabel").textContent = resultEnglish ? "By yourself" : "自行掛好", 
             document.getElementById("resultAccuracyLabel").textContent = resultEnglish ? "Hung for you" : "自動掛好", 
             document.getElementById("resGrabs").textContent = correctCount - xAuto, document.getElementById("resAccuracy").textContent = xAuto;
         }
@@ -17624,33 +17621,33 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const dealLine = isDealTableTheme() ? function() {
                 if (!dealTable.kind) return "";
                 const left = Math.max(0, dealTable.order.length - dealTable.drawn);
-                if ("mahjong" === dealTable.kind) return dealTable.wins > 0 ? dealText("麻雀：今次食糊 " + dealTable.wins + " 鋪（最大：" + dealMahjongFanText(dealTable.best && dealTable.best.result) + "）。", "Mahjong: " + dealTable.wins + " winning hand(s) today (best: " + dealMahjongFanText(dealTable.best && dealTable.best.result) + ").") : dealText("麻雀：今鋪仲差 " + left + " 隻就食糊，下次繼續。", "Mahjong: " + left + " more tile(s) to win this hand. Carry on next time.");
+                if ("mahjong" === dealTable.kind) return dealTable.wins > 0 ? dealText("麻雀：今次食糊 " + dealTable.wins + " 鋪（最大：" + dealMahjongFanText(dealTable.best && dealTable.best.result) + "）。", "Mahjong: " + dealTable.wins + " winning hand(s) today (best: " + dealMahjongFanText(dealTable.best && dealTable.best.result) + ").") : dealText("麻雀：這一鋪尚差 " + left + " 隻便食糊，下次繼續。", "Mahjong: " + left + " more tile(s) to win this hand. Carry on next time.");
                 if (dealTable.wins > 0) {
                     const best = dealTable.best && dealTable.best.result;
-                    return dealText("啤牌：今次揭齊 " + dealTable.wins + " 手牌（最好：" + (best ? best.zh : "") + "）。", "Cards: " + dealTable.wins + " hand(s) revealed today (best: " + (best ? best.en : "") + ").");
+                    return dealText("啤牌：今次揭完 " + dealTable.wins + " 手牌（最好：" + (best ? best.zh : "") + "）。", "Cards: " + dealTable.wins + " hand(s) revealed today (best: " + (best ? best.en : "") + ").");
                 }
-                return dealText("啤牌：今手仲有 " + left + " 張未揭，下次繼續。", "Cards: " + left + " more card(s) to reveal in this hand. Carry on next time.");
+                return dealText("啤牌：這一手尚有 " + left + " 張未揭，下次繼續。", "Cards: " + left + " more card(s) to reveal in this hand. Carry on next time.");
             }() : "";
             dealSummary.hidden = !dealLine, dealSummary.textContent = dealLine;
             const laundryLine = isLaundryStoryTheme() || isLaundryCarryStoryGame() ? function() {
                 if (!laundryStory.list.length || laundryStory.repsDone <= 0 && laundryStory.rounds <= 0) return "";
                 const n = laundryStory.list.length, r = laundryStory.rounds;
-                return r >= 1 && !laundryStory.completed && laundryStory.repsDone > 0 ? dealText("洗衫晾衫：今次做齊 " + r + " 轉（每轉 " + n + " 件衫，由洗衫到入衣櫃），第 " + (r + 1) + " 轉做到「" + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].zh + "」呢一步。", "Laundry: " + r + " full round(s) today (" + n + " garments each, from washing to the wardrobe); round " + (r + 1) + ' reached the "' + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].en + '" step.') : r >= 2 ? dealText("洗衫晾衫：今次做齊 " + r + " 轉，每轉 " + n + " 件衫由洗衫、晾衫、摺衫到放入衣櫃。", "Laundry: " + r + " full rounds today, " + n + " garments each, washed, dried, folded and put away.") : laundryStory.completed || r >= 1 ? dealText("洗衫晾衫：今次 " + n + " 件衫由洗衫、晾衫、摺衫到放入衣櫃，全部做齊。", "Laundry: all " + n + " garments were washed, dried, folded and put away today.") : dealText("洗衫晾衫：今次做到「" + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].zh + "」呢一步，下次繼續。", 'Laundry: reached the "' + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].en + '" step today. Carry on next time.');
+                return r >= 1 && !laundryStory.completed && laundryStory.repsDone > 0 ? dealText("洗衫晾衫：今次完成 " + r + " 輪（每輪 " + n + " 件衣物，由洗衫到放入衣櫃），第 " + (r + 1) + " 輪做到「" + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].zh + "」這一步。", "Laundry: " + r + " full round(s) today (" + n + " garments each, from washing to the wardrobe); round " + (r + 1) + ' reached the "' + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].en + '" step.') : r >= 2 ? dealText("洗衫晾衫：今次完成 " + r + " 輪，每輪 " + n + " 件衣物由洗衫、晾衫、摺衫到放入衣櫃。", "Laundry: " + r + " full rounds today, " + n + " garments each, washed, dried, folded and put away.") : laundryStory.completed || r >= 1 ? dealText("洗衫晾衫：今次 " + n + " 件衣物由洗衫、晾衫、摺衫到放入衣櫃，全部完成。", "Laundry: all " + n + " garments were washed, dried, folded and put away today.") : dealText("洗衫晾衫：今次做到「" + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].zh + "」這一步，下次繼續。", 'Laundry: reached the "' + LAUNDRY_STAGES[Math.min(6, laundryStory.stage)].en + '" step today. Carry on next time.');
             }() : "";
             laundryLine && (dealSummary.hidden = !1, dealSummary.textContent = laundryLine);
             const xmasLine = isXmasAnyGame() ? function() {
                 const r = xmasStory.rounds, part = xmasStory.repsDone, stars = xmasStory.smallStars, auto = xmasStory.autoReps;
                 if (r <= 0 && xmasStory.totalReps <= 0) return "";
-                const autoZh = "自動掛好：" + auto + " 下。", autoEn = " Hung automatically: " + auto + ".";
-                return r >= 1 ? dealText("佈置聖誕樹：今次佈置好 " + r + " 棵聖誕樹" + (xmasStory.small ? stars > 0 ? "，仲幫細聖誕樹掛咗 " + stars + " 粒星星" : "" : part > 0 ? "，第 " + (r + 1) + " 棵掛咗 " + part + " 件" : "") + "。" + autoZh + "聖誕快樂！", "Christmas tree: " + r + " tree" + (r > 1 ? "s" : "") + " decorated today" + (xmasStory.small ? stars > 0 ? ", plus " + stars + " star" + (stars > 1 ? "s" : "") + " on the small tree" : "" : part > 0 ? "; tree " + (r + 1) + " has " + part + " decoration" + (part > 1 ? "s" : "") : "") + "." + autoEn + " Merry Christmas!") : dealText("佈置聖誕樹：今次掛咗 " + part + " 件（一棵樹 " + XMAS_TREE_REPS + " 件），聖誕樹已經開燈。" + autoZh, "Christmas tree: " + part + " of " + XMAS_TREE_REPS + " decorations hung today, and the tree lights are on." + autoEn);
+                const autoZh = "自動掛好：" + auto + " 次。", autoEn = " Hung automatically: " + auto + ".";
+                return r >= 1 ? dealText("佈置聖誕樹：今次佈置好 " + r + " 棵聖誕樹" + (xmasStory.small ? stars > 0 ? "，還為小聖誕樹掛上 " + stars + " 顆星星" : "" : part > 0 ? "，第 " + (r + 1) + " 棵掛上 " + part + " 件" : "") + "。" + autoZh + "聖誕快樂！", "Christmas tree: " + r + " tree" + (r > 1 ? "s" : "") + " decorated today" + (xmasStory.small ? stars > 0 ? ", plus " + stars + " star" + (stars > 1 ? "s" : "") + " on the small tree" : "" : part > 0 ? "; tree " + (r + 1) + " has " + part + " decoration" + (part > 1 ? "s" : "") : "") + "." + autoEn + " Merry Christmas!") : dealText("佈置聖誕樹：今次掛上 " + part + " 件（一棵樹 " + XMAS_TREE_REPS + " 件），聖誕樹已經亮燈。" + autoZh, "Christmas tree: " + part + " of " + XMAS_TREE_REPS + " decorations hung today, and the tree lights are on." + autoEn);
             }() : "";
             xmasLine && (dealSummary.hidden = !1, dealSummary.textContent = xmasLine);
             const teaLine = isTeaServeGame() ? function() {
                 const n = teaServe.placed, m = yumCha.bills;
-                return teaServeBowls() ? n > 0 && m > 0 ? dealText("茶樓：今次夾咗 " + n + " 件點心畀屋企人，埋咗 " + m + " 次單。", "Tea house: " + n + " pieces of dim sum served and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("茶樓：今次夾咗 " + n + " 件點心畀屋企人。", "Tea house: " + n + (n > 1 ? " pieces" : " piece") + " of dim sum served today.") : dealText("茶樓：差少少就夾到第一件，下次繼續。", "Tea house: almost served the first piece. Continue next time.") : n > 0 && m > 0 ? dealText("茶樓：今次送咗 " + n + " 籠點心畀屋企人，埋咗 " + m + " 次單。", "Tea house: " + n + " baskets of dim sum served and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("茶樓：今次送咗 " + n + " 籠點心畀屋企人。", "Tea house: " + n + (n > 1 ? " baskets" : " basket") + " of dim sum served today.") : dealText("茶樓：差少少就送到第一籠，下次繼續。", "Tea house: almost served the first basket. Continue next time.");
+                return teaServeBowls() ? n > 0 && m > 0 ? dealText("茶樓：今次為家人夾了 " + n + " 件點心，結帳 " + m + " 次。", "Tea house: " + n + " pieces of dim sum served and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("茶樓：今次為家人夾了 " + n + " 件點心。", "Tea house: " + n + (n > 1 ? " pieces" : " piece") + " of dim sum served today.") : dealText("茶樓：差一點便夾到第一件，下次繼續。", "Tea house: almost served the first piece. Continue next time.") : n > 0 && m > 0 ? dealText("茶樓：今次為家人送上 " + n + " 籠點心，結帳 " + m + " 次。", "Tea house: " + n + " baskets of dim sum served and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("茶樓：今次為家人送上 " + n + " 籠點心。", "Tea house: " + n + (n > 1 ? " baskets" : " basket") + " of dim sum served today.") : dealText("茶樓：差一點便送到第一籠，下次繼續。", "Tea house: almost served the first basket. Continue next time.");
             }() : "";
             teaLine && (dealSummary.hidden = !1, dealSummary.textContent = teaLine);
-            const roundLine = isSupermarketTheme() || isShop5Game() ? shopStory.rounds <= 0 ? "" : "去超市買餸：今次完成咗 " + shopStory.rounds + " 轉（由入超市買餸到返屋企收好）" + (shopStory.repsDone > 0 ? "，第 " + (shopStory.rounds + 1) + " 轉做到一半，下次繼續。" : "。") : isLevel6DigiflexTask() ? function() {
+            const roundLine = isSupermarketTheme() || isShop5Game() ? shopStory.rounds <= 0 ? "" : "去超市買餸：今次完成了 " + shopStory.rounds + " 輪（由進入超市購物到回家收好）" + (shopStory.repsDone > 0 ? "，第 " + (shopStory.rounds + 1) + " 輪完成了一半，下次繼續。" : "。") : isLevel6DigiflexTask() ? function() {
                 if (cook.rounds <= 0) return "";
                 const started = !cook.done && (cook.idx > 0 || cook.reps > 0);
                 return "煮蛋炒飯：今次煮好 " + cook.rounds + " 碟" + (started ? "，第 " + (cook.rounds + 1) + " 碟做到第 " + (cook.idx + 1) + " 步，下次繼續。" : "。");
@@ -17659,13 +17656,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const cardLine = isPhotoCardTheme() ? function() {
                 if (!photoCards.card && !photoCards.collected.length) return "";
                 const n = photoCards.collected.length;
-                return n > 0 ? dealText("香港遊：今次去咗 " + n + " 個地方，集到 " + n + " 張風景卡。", "Hong Kong tour: " + n + " places visited and " + n + " scenery cards collected today.") : dealText("香港遊：差少少就影到第一張風景卡，下次繼續。", "Hong Kong tour: almost got the first scenery card. Continue next time.");
+                return n > 0 ? dealText("香港遊：今次到過 " + n + " 個地方，收集了 " + n + " 張風景卡。", "Hong Kong tour: " + n + " places visited and " + n + " scenery cards collected today.") : dealText("香港遊：差一點便拍到第一張風景卡，下次繼續。", "Hong Kong tour: almost got the first scenery card. Continue next time.");
             }() : "";
             cardLine && (dealSummary.hidden = !1, dealSummary.textContent = cardLine);
             const yumLine = isYumChaTheme() ? function() {
                 if (!yumCha.table.length && !yumCha.eaten.length) return "";
                 const n = yumCha.eaten.length, m = yumCha.bills;
-                return n > 0 && m > 0 ? dealText("飲茶：今次同屋企人食咗 " + n + " 籠點心，埋咗 " + m + " 次單。", "Yum cha: " + n + " baskets of dim sum shared and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("飲茶：今次同屋企人食咗 " + n + " 籠點心。", "Yum cha: " + n + (n > 1 ? " baskets" : " basket") + " of dim sum shared today.") : dealText("飲茶：差少少就揭到第一籠，下次繼續。", "Yum cha: almost opened the first basket. Continue next time.");
+                return n > 0 && m > 0 ? dealText("飲茶：今次與家人吃了 " + n + " 籠點心，結帳 " + m + " 次。", "Yum cha: " + n + " baskets of dim sum shared and " + m + (m > 1 ? " bills" : " bill") + " paid today.") : n > 0 ? dealText("飲茶：今次與家人吃了 " + n + " 籠點心。", "Yum cha: " + n + (n > 1 ? " baskets" : " basket") + " of dim sum shared today.") : dealText("飲茶：差一點便揭開第一籠，下次繼續。", "Yum cha: almost opened the first basket. Continue next time.");
             }() : "";
             yumLine && (dealSummary.hidden = !1, dealSummary.textContent = yumLine);
         }
@@ -18870,9 +18867,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         normal: 1,
         more: 1.5
     }, COOK_SQUEEZE_LABELS = {
-        less: "少（13 下）",
-        normal: "中（22 下）",
-        more: "多（35 下）"
+        less: "少（13 次）",
+        normal: "中（22 次）",
+        more: "多（35 次）"
     };
     function cookSqueezeAmountKey() {
         return COOK_SQUEEZE_AMOUNTS[state.cookSqueezeAmount] ? state.cookSqueezeAmount : "normal";
@@ -19579,7 +19576,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         advSetPanel({
             stepNo: "第 " + mj.roundNo + " 局 · 累積 " + mj.fanTotal + " 番",
             text: isPatientVisualCueMode() ? "揀一組牌，放到" + (affectedSideSign() > 0 ? "右邊" : "左邊") + "放牌區。" : "揀一組牌，仲需要 " + mjNeed() + " 隻",
-            goal: mj.msg || (isLevel4Tabletop() ? "在牌上停住，沿中線向前滑，再在放牌區停住。" : "67" === state.level ? activeLevel67ToolProfile().actionCue + " · 移到患側外方放牌區" : "從中間握住牌，移到患側外方放牌區，再張開手。"),
+            goal: mj.msg || (isLevel4Tabletop() ? "在牌上停住，沿中線向前滑，再在放牌區停住。" : "67" === state.level ? activeLevel67ToolProfile().actionCue + " · 移到外邊放牌區" : "從中間握住牌，移到外邊放牌區，再張開手。"),
             metric: nextTierFan ? "下一個目標：累積 " + nextTierFan + " 番" : "已達上限級別",
             pct: 1 - mjNeed() / Math.max(1, 14 - mj.def.base.length),
             buttons: [ {
@@ -19733,7 +19730,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         advSetPanel({
             stepNo: "Tier " + cfg.tier + (cfg.bonus ? " · 剩 " + bonusLeft + " 秒" : "") + " · 連續正確 " + cards.combo + " 次",
             text: isPatientVisualCueMode() ? "拿起" + CARD_SUIT_NAME[cards.suit] + "牌，放到" + (isPublicLevel5VerticalFlow() ? "上方放牌區。" : (affectedSideSign() > 0 ? "右邊" : "左邊") + "放牌區。") : "收集 " + CARD_SUIT_NAME[cards.suit] + " " + CARD_SUIT_SYM[cards.suit] + "：" + cards.got + " / " + cards.need,
-            goal: cards.msg || (isLevel4Tabletop() ? "在牌上停住，沿中線向前滑，再在放牌區停住。" : "67" === state.level ? activeLevel67ToolProfile().actionCue + " · 移到患側外方放牌區" : "從中間拿牌，移到患側外方放牌區，再張開手。"),
+            goal: cards.msg || (isLevel4Tabletop() ? "在牌上停住，沿中線向前滑，再在放牌區停住。" : "67" === state.level ? activeLevel67ToolProfile().actionCue + " · 移到外邊放牌區" : "從中間拿牌，移到外邊放牌區，再張開手。"),
             metric: "下一階段：完成 " + Math.max(0, 3 === cardsTierFor(cards.rounds) ? 0 : [ 2, 4, 6 ][cardsTierFor(cards.rounds)] - cards.rounds) + " 輪後升級",
             pct: cards.got / cards.need,
             buttons: []
@@ -20385,7 +20382,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v162-20261208-music-button";
+  const LEVEL_APP_BUILD = "v166-20261208-written-chinese";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
