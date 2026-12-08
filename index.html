@@ -656,6 +656,20 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 .game-control-btn.rest-btn{ background:#fff3d1; border-color:#8b6500; color:#5a4200; min-width:104px; font-size:22px; }
 .game-control-btn.stop-btn{ background:#ffe3de; border-color:#a1261b; color:#7d1a12; min-width:104px; font-size:22px; }
 .game-control-btn.therapist-btn{ background:#eef4ff; border-color:#2b4f8c; color:#1e3a68; font-size:15px; min-width:96px; }
+.game-control-btn.music-btn[hidden]{ display:none; }
+.game-control-btn.music-btn.music-off{ background:#eef0ef; border-color:#6b7773; color:#46524e; }
+.game-control-btn.music-btn .music-note{ position:relative; display:inline-block; font-size:1.25em; line-height:1; margin-right:.2em; }
+/* 關咗：音符上面有一條斜線（好似靜音標誌） */
+.game-control-btn.music-btn.music-off .music-note::after{ content:""; position:absolute; left:50%; top:50%; width:1.2em; height:.085em; margin:-.0425em 0 0 -.6em; border-radius:.05em; background:#b3261e; transform:rotate(-45deg); }
+/* 直向窄畫面（電話、平板直向）：只出 ♪，唔會逼爆呢行，亦唔會遮住左上角嘅牌 */
+@media (max-width:900px) and (orientation:portrait){
+  .game-control-btn.music-btn{ min-width:48px !important; padding:6px 4px; }
+  .game-control-btn.music-btn .music-word{ display:none; }
+  .game-control-btn.music-btn .music-note{ font-size:1.5em; margin-right:0; }
+}
+@media (max-width:430px){
+  .game-control-btn.music-btn{ min-width:40px !important; }
+}
 
 /* ---- 安全確認畫面（Level 3–6 共用） ---- */
 .safety-screen{ align-items:center; justify-content:flex-start; padding:22px 16px 40px; }
@@ -1227,7 +1241,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="level-select has-shoulder-demos" id="btnLevel3" data-level="3">
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 3</span>
-            <h3 class="kungfu">旭日初升</h3>
+            <h3 class="kungfu">小試牛刀</h3>
             <p class="lv-kungfu-sub">初現曙光，神功開竅</p>
             <p class="lv-clinical">膊頭屈曲 30–60°</p>
           </div>
@@ -1931,6 +1945,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         </div>
       </div>
       <div class="game-controls">
+        <button class="game-control-btn music-btn" id="btnGameMusic" type="button" aria-label="背景音樂" aria-pressed="true"
+          data-testid="button-game-music" hidden><span class="music-note" aria-hidden="true">♪</span><span class="music-word">關音樂</span></button>
         <button class="game-control-btn" id="btnGameBack" aria-label="返回活動選擇">← 返回</button>
         <button class="game-control-btn" id="btnSelfieBackground" aria-label="切換至自拍背景"
           data-testid="button-selfie-background" hidden>自拍</button>
@@ -2185,8 +2201,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             holding: "復康夾或者手指練習器"
         } : "peg" === state.level6Task ? {
             noun: "衣夾",
-            open: "鬆開",
-            close: "揸實"
+            open: "放鬆",
+            close: "揸實",
+            openFull: "放鬆"
         } : {
             noun: "筷子",
             open: "揸開",
@@ -3367,7 +3384,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             const t = step && step.t5;
             return t ? placing && t.place ? dealText(t.place, t.placeEn) : dealText(t.pick, t.pickEn) : step ? step.text : "";
         }(step, carry5 || "fly" === anim.phase) : step.text, pts5 = (src, dst) => {
-            c5 && step && "rep" === step.kind && "fly" !== anim.phase && (shop5.pts = {
+            c5 && step && "rep" === step.kind && "fly" !== anim.phase && (src = shop5Ring(src, !1, cw, ch), 
+            dst = shop5Ring(dst, !0, cw, ch), shop5.pts = {
                 idx: shopStory.idx,
                 src: src,
                 dst: dst
@@ -4591,20 +4609,23 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         } catch (e) {}
         xmasBg.nodes = [];
     }
+    function xmasBgSpeaking() {
+        try {
+            if (speechBusyRank() > 0) return !0;
+        } catch (e) {}
+        try {
+            return !(!window.speechSynthesis || !window.speechSynthesis.speaking);
+        } catch (e) {
+            return !1;
+        }
+    }
     function xmasBgMusicTick(on) {
         try {
-            if (!on) return xmasBg.on && xmasBgStop(), !1;
+            if (on && (!themeMusicOn() || !themeMusicGroupFailed("xmas")) && (on = !1), !on) return xmasBg.on && xmasBgStop(), 
+            !1;
             const actx = getAudioCtx(), now = actx.currentTime;
-            if (xmasBg.on || (xmasBg.on = !0, xmasBg.nextT = now + .45), xmasBgLevel(actx, function() {
-                try {
-                    if (speechBusyRank() > 0) return !0;
-                } catch (e) {}
-                try {
-                    return !(!window.speechSynthesis || !window.speechSynthesis.speaking);
-                } catch (e) {
-                    return !1;
-                }
-            }() ? .3 : 1, .1), now < xmasBg.nextT - .25) return !1;
+            if (xmasBg.on || (xmasBg.on = !0, xmasBg.nextT = now + .45), xmasBgLevel(actx, xmasBgSpeaking() ? .3 : 1, .1), 
+            now < xmasBg.nextT - .25) return !1;
             const song = XMAS_BG_SONGS[xmasBg.song % XMAS_BG_SONGS.length];
             if (xmasBg.bar >= song.bars.length) return xmasBg.song = (xmasBg.song + 1) % XMAS_BG_SONGS.length, 
             xmasBg.bar = 0, xmasBg.nextT = Math.max(now, xmasBg.nextT) + 3.2, !1;
@@ -4626,6 +4647,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         } catch (e) {
             return !1;
         }
+    }
+    function xmasBgWanted(step) {
+        return !(!xmasStory.active || xmasStory.ended || xmasStory.finale || !state.running || state.paused || void 0 !== recoveryPauseActive && recoveryPauseActive || void 0 !== restPauseActive && restPauseActive || !step || "dance" === step.cut || "bye" === step.cut || "done" === step.cut);
     }
     function xmasGeometry(cw, ch) {
         const g = shopGeometry(cw, ch, isXmas5Game()), portrait = g.portrait, m = Math.min(cw, ch), css = g.cssScale, baseY = ch, floorY = ch - .02 * m, treeFloor = floorY, topLimit = portrait ? g.contentTop : g.hudTop + 10 * css;
@@ -4971,8 +4995,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     }(XMAS_DANCE_BARS["aabcdefgaabcdehiaabcdehi"[i]]));
                 }(tNow - xmasStory.stepStartedMs - 1400);
             } else xmasStory.playMs += tUsed;
-            var step;
-            xmasBgMusicTick((step = s0, !(!xmasStory.active || xmasStory.ended || xmasStory.finale || !state.running || state.paused || void 0 !== recoveryPauseActive && recoveryPauseActive || void 0 !== restPauseActive && restPauseActive || !step || "dance" === step.cut || "bye" === step.cut || "done" === step.cut)));
+            xmasBgMusicTick(xmasBgWanted(s0));
             let guard = 0;
             for (;guard++ < 12; ) {
                 const s = xmasCurrentStep();
@@ -5002,12 +5025,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     if (cur.sayAtMs && nowMs() - xmasStory.stepStartedMs < cur.sayAtMs) return;
                     xmasStory.spokenKey = key;
                     try {
-                        "rep" === cur.kind ? stepSay(l5 ? function(step) {
-                            return "攞" + xmas5Name(step.action, step.loop ? 0 : step.k).zh + "。";
-                        }(cur) : cur.say) : (stepRepeatClear(), cur.say && speakCantonese(cur.say, "praise" === cur.cut ? xmasPraiseOpts(XMAS_STAGES[cur.stage] && XMAS_STAGES[cur.stage].who) : void 0));
+                        "rep" === cur.kind ? stepSay(l5 ? "攞" + xmas5Name((step = cur).action, step.loop ? 0 : step.k).zh + "。" : cur.say) : (stepRepeatClear(), 
+                        cur.say && speakCantonese(cur.say, "praise" === cur.cut ? xmasPraiseOpts(XMAS_STAGES[cur.stage] && XMAS_STAGES[cur.stage].who) : void 0));
                     } catch (e) {}
                 }
             }
+            var step;
             !function() {
                 const now = nowMs(), last = xmasStory.lastTickMs || now;
                 xmasStory.lastTickMs = now, xmasWaitingForLift() && (level6Strict() ? xmasStory.waitMs = 0 : (xmasStory.waitMs += Math.max(0, Math.min(250, now - last)), 
@@ -8254,8 +8277,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             gameType: "pinch",
             label: "衣夾晾衫",
             labelEn: "Cloth-Peg Laundry",
-            hint: "患手揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先鬆開衣夾再攞下一件",
-            actionCue: "鬆開衣夾 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上"
+            hint: "患手揸住真衣夾。捏住衣夾攞起衣物，舉高移到晾衫架等一等，就會自動掛上（放鬆衣夾亦可放下）；返到衫籃先放鬆再攞下一件",
+            actionCue: "放鬆 → 捏住衣夾攞起 → 舉高到衣架 → 等一等自動掛上"
         },
         cards: {
             id: "cards",
@@ -8727,6 +8750,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         } catch (e) {}
         try {
             praiseVoicePreload();
+        } catch (e) {}
+        try {
+            cueVoicePreload();
         } catch (e) {}
         let trackingModelReady = !1;
         if (isGrossTabletop() && !isLevel6ToolGestureTask()) trackingModelReady = Boolean(await ensurePoseLandmarker().catch(() => null)); else {
@@ -9264,7 +9290,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         cards: "揭牌",
         mahjong: "摸牌",
         xmastree: "掛聖誕飾物"
-    }, PLAIN_VERB_PINCH_HOLD = "捏住", PLAIN_VERB_CHOPSTICK_HOLD = "夾住";
+    }, PLAIN_VERB_PINCH_HOLD = "捏住", PLAIN_VERB_CHOPSTICK_HOLD = "夾住", PLAIN_VERB_CHOPSTICK_HOLD_TURNS = [ "夾住", "夾實" ], PLAIN_VERB_PEG_HOLD_SOMETIMES = "揸實", PLAIN_VERB_PEG_HOLD_EVERY = 3;
     function plainSay(plain, formal) {
         return plain;
     }
@@ -9282,7 +9308,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             if ("cooking" === task) return [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ];
             if ("chopsticks" === task) return isTeaServeGame() ? [ "睇邊個想食乜", "筷子尖指住點心，等一等", "夾去佢度，等一等" ] : "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ];
             const strict = level6Strict();
-            return "peg" === task ? strict ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，鬆開衣夾" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "鬆開衣夾，就掛好" ] : !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? strict ? [ "捏住，攞燈飾", "鬆開，掛燈飾" ] : [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", strict ? "擺去放牌區，打開隻手" : "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", strict ? "擺去放牌區，打開隻手" : "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", strict ? "打開隻手，放低" : "等一等，就放低" ];
+            return "peg" === task ? strict ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，放鬆" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "放鬆，就掛好" ] : !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? strict ? [ "捏住，攞燈飾", "鬆開，掛燈飾" ] : [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", strict ? "擺去放牌區，打開隻手" : "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", strict ? "擺去放牌區，打開隻手" : "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", strict ? "打開隻手，放低" : "等一等，就放低" ];
         }
         return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? isLaundryStory5Game() ? [ "揸拳頭，攞起件衫", "擺去着燈嗰度", "打開隻手，放低" ] : [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "supermarket" === theme ? [ "揸拳頭，攞起貨品", "擺去着燈嗰度", "打開隻手，放低" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? isTeaServeGame() ? [ "睇邊個想食乜", "揸拳頭，攞起點心", "擺去佢度，打開隻手" ] : [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
     }
@@ -9525,10 +9551,13 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 isLaundryOrderGame() && newLaundryOrder(), isFridgeGame() && newFridgeRound()), 
                 dwellTarget = null, dwellStartTime = 0, document.getElementById("cogOverlay").classList.add("hidden"), 
                 cogTimerId && (clearInterval(cogTimerId), cogTimerId = null), state.running = !0, 
-                state.paused = !1, trackPromptReset(!0), resetSessionSafety(), resetSafetyRuntime(), 
-                document.getElementById("btnPause").textContent = "Ⅱ 暫停", document.getElementById("btnPause").classList.remove("pause-active"), 
-                usesAdvancedThemeModule() || isLevel4StandaloneGame() || (showLevelUpBanner(), ensureFoodsClearOfInstructions()), 
-                gameTimerId && clearInterval(gameTimerId), gameTimerId = setInterval(() => {
+                state.paused = !1;
+                try {
+                    themeMusicFresh();
+                } catch (_e) {}
+                trackPromptReset(!0), resetSessionSafety(), resetSafetyRuntime(), document.getElementById("btnPause").textContent = "Ⅱ 暫停", 
+                document.getElementById("btnPause").classList.remove("pause-active"), usesAdvancedThemeModule() || isLevel4StandaloneGame() || (showLevelUpBanner(), 
+                ensureFoodsClearOfInstructions()), gameTimerId && clearInterval(gameTimerId), gameTimerId = setInterval(() => {
                     if (!state.paused && state.running) if (xmasFinaleActive()) xmasFinaleActive() && nowMs() - xmasStory.finale.startedMs >= 6e3 && endGame(); else if (timeLeft--, 
                     updateHUD(), timeLeft <= 0) {
                         if (function() {
@@ -9944,6 +9973,223 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             } catch (e) {}
         }
     }
+    const CUE_VOICE_LINES = {
+        "夾住": "audio/cue/gep6_zyu6.mp3",
+        "夾實": "audio/cue/gep6_sat6.mp3"
+    }, CUE_VOICE_LOAD_TRIES = 2;
+    let cueVoice = {
+        buffers: {},
+        loading: !1,
+        tries: 0
+    };
+    function cueVoicePreload() {
+        if (cueVoice.loading || cueVoice.tries >= CUE_VOICE_LOAD_TRIES) return;
+        const todo = Object.keys(CUE_VOICE_LINES).map(k => CUE_VOICE_LINES[k]).filter(f => !cueVoice.buffers[f]);
+        if (!todo.length) return;
+        let actx;
+        try {
+            actx = getAudioCtx();
+        } catch (e) {
+            return;
+        }
+        cueVoice.loading = !0, cueVoice.tries++;
+        let left = todo.length, ok = 0;
+        const one = () => {
+            --left <= 0 && (cueVoice.loading = !1, ok && (cueVoice.tries = 0));
+        };
+        todo.forEach(file => {
+            try {
+                fetch(file).then(r => {
+                    if (!r.ok) throw new Error("audio fetch failed");
+                    return r.arrayBuffer();
+                }).then(b => actx.decodeAudioData(b)).then(buf => {
+                    cueVoice.buffers[file] = buf, ok++, one();
+                }).catch(() => {
+                    one();
+                });
+            } catch (e) {
+                one();
+            }
+        });
+    }
+    const THEME_MUSIC_VOL = .45, THEME_MUSIC_DUCK = .35, THEME_MUSIC_FADE_S = .12, THEME_MUSIC_STOP_S = .45, THEME_MUSIC_GAP_MS = 2500, THEME_MUSIC_LOAD_TRIES = 2, THEME_MUSIC_GROUPS = {
+        xmas: [ "xmas_piano", "xmas_bells", "xmas_jazz" ],
+        sport: [ "sport_rock", "sport_beat", "sport_energy" ],
+        shop: [ "shop_sale", "bossa" ],
+        tea: [ "tea_flute_1", "tea_flute_2" ],
+        flower: [ "flower_scene", "flower_rain_1", "spring", "flower_rain_2" ],
+        home: [ "uke_smile", "bossa", "uke_pacific" ]
+    }, THEME_MUSIC_GROUP_VOL = {
+        sport: .8
+    }, THEME_MUSIC_BY_THEME = {
+        xmastree: "xmas",
+        bowlinglane: "sport",
+        basketball: "sport",
+        bowling: "sport",
+        supermarket: "shop",
+        dimsum: "tea",
+        chopstick_dimsum: "tea",
+        mahjong: "tea",
+        mahjongwash: "tea",
+        flowers: "flower",
+        laundry: "home",
+        peg_laundry: "home",
+        fridge: "home",
+        cooking: "home",
+        cards: "home",
+        tsuenwan: "home",
+        wipewindow: "home",
+        buspay: "home",
+        bilateral: "home"
+    };
+    let themeMusic = {
+        group: "",
+        turn: {},
+        file: "",
+        buffer: null,
+        loading: "",
+        fails: {},
+        item: null,
+        offset: 0,
+        waitUntil: 0,
+        timer: 0,
+        muted: !1,
+        label: ""
+    };
+    function themeMusicOn() {
+        return !themeMusic.muted;
+    }
+    function themeMusicFresh() {
+        themeMusic.muted = !1, syncThemeMusicButton();
+    }
+    function themeMusicGroup() {
+        const g = THEME_MUSIC_BY_THEME[state.theme];
+        return g && THEME_MUSIC_GROUPS[g] ? g : "";
+    }
+    function themeMusicPick(group) {
+        const list = THEME_MUSIC_GROUPS[group] || [];
+        return list.length ? list[(themeMusic.turn[group] || 0) % list.length] : "";
+    }
+    function themeMusicGroupFailed(group) {
+        const list = THEME_MUSIC_GROUPS[group] || [];
+        return !list.length || list.every(n => (themeMusic.fails[n] || 0) >= THEME_MUSIC_LOAD_TRIES);
+    }
+    function themeMusicHalt() {
+        const it = themeMusic.item;
+        if (it) {
+            themeMusic.item = null, it.halted = !0;
+            try {
+                const t = it.actx.currentTime;
+                themeMusic.offset = (it.from + Math.max(0, t - it.startedAt)) % Math.max(.1, it.duration), 
+                it.gain.gain.cancelScheduledValues(t), it.gain.gain.setTargetAtTime(0, t, THEME_MUSIC_FADE_S), 
+                it.src.stop(t + THEME_MUSIC_STOP_S);
+            } catch (_e) {}
+        }
+    }
+    function themeMusicNext() {
+        themeMusicHalt();
+        const g = themeMusic.group;
+        g && (themeMusic.turn[g] = (themeMusic.turn[g] || 0) + 1), themeMusic.buffer = null, 
+        themeMusic.file = "", themeMusic.offset = 0;
+    }
+    function themeMusicTick() {
+        try {
+            syncThemeMusicButton();
+        } catch (_e) {}
+        try {
+            if (!function() {
+                if (!themeMusicOn() || !themeMusicGroup()) return !1;
+                if (!state.running || state.paused) return !1;
+                if (void 0 !== recoveryPauseActive && recoveryPauseActive) return !1;
+                if (void 0 !== restPauseActive && restPauseActive) return !1;
+                try {
+                    if (document.hidden) return !1;
+                } catch (_e) {}
+                return "xmastree" !== state.theme || xmasBgWanted(xmasCurrentStep());
+            }()) return void (themeMusic.item && themeMusicHalt());
+            const group = themeMusicGroup();
+            group !== themeMusic.group && (themeMusicHalt(), themeMusic.group = group, themeMusic.buffer = null, 
+            themeMusic.file = "", themeMusic.offset = 0);
+            const actx = getAudioCtx();
+            if (!actx || "running" !== actx.state) return;
+            if (!themeMusic.buffer) return void function(actx) {
+                const group = themeMusic.group;
+                if (themeMusic.loading || themeMusicGroupFailed(group)) return;
+                const list = THEME_MUSIC_GROUPS[group];
+                let name = themeMusicPick(group), hop = 0;
+                for (;(themeMusic.fails[name] || 0) >= THEME_MUSIC_LOAD_TRIES && hop++ < list.length; ) themeMusic.turn[group] = (themeMusic.turn[group] || 0) + 1, 
+                name = themeMusicPick(group);
+                themeMusic.loading = name;
+                const done = buf => {
+                    themeMusic.loading === name && (themeMusic.loading = ""), buf ? (themeMusic.fails[name] = 0, 
+                    themeMusic.group === group && themeMusicPick(group) === name && (themeMusic.buffer = buf, 
+                    themeMusic.file = name)) : themeMusic.fails[name] = (themeMusic.fails[name] || 0) + 1;
+                };
+                try {
+                    fetch(function(name) {
+                        return "audio/bgm/" + name + ".mp3";
+                    }(name)).then(r => {
+                        if (!r.ok) throw new Error("audio fetch failed");
+                        return r.arrayBuffer();
+                    }).then(b => actx.decodeAudioData(b)).then(buf => done(buf)).catch(() => done(null));
+                } catch (_e) {
+                    done(null);
+                }
+            }(actx);
+            if (!themeMusic.item) {
+                if (performance.now() < themeMusic.waitUntil) return;
+                !function(actx) {
+                    const buf = themeMusic.buffer, src = actx.createBufferSource();
+                    src.buffer = buf;
+                    const gain = actx.createGain();
+                    gain.gain.setValueAtTime(0, actx.currentTime), src.connect(gain), gain.connect(actx.destination);
+                    const from = Math.min(Math.max(0, themeMusic.offset), Math.max(0, buf.duration - .5)), it = {
+                        src: src,
+                        gain: gain,
+                        actx: actx,
+                        startedAt: actx.currentTime,
+                        from: from,
+                        duration: buf.duration,
+                        level: -1,
+                        halted: !1,
+                        file: themeMusic.file,
+                        vol: THEME_MUSIC_VOL * (THEME_MUSIC_GROUP_VOL[themeMusic.group] || 1)
+                    };
+                    src.onended = () => {
+                        it.halted || themeMusic.item !== it || (themeMusic.item = null, themeMusicNext(), 
+                        themeMusic.waitUntil = performance.now() + THEME_MUSIC_GAP_MS);
+                    }, src.start(0, from), themeMusic.item = it;
+                }(actx);
+            }
+            !function(level) {
+                const it = themeMusic.item;
+                if (it && it.level !== level) {
+                    it.level = level;
+                    try {
+                        const t = it.actx.currentTime;
+                        it.gain.gain.cancelScheduledValues(t), it.gain.gain.setTargetAtTime(it.vol * level, t, THEME_MUSIC_FADE_S);
+                    } catch (_e) {}
+                }
+            }(xmasBgSpeaking() ? THEME_MUSIC_DUCK : 1);
+        } catch (_e) {}
+    }
+    function syncThemeMusicButton() {
+        const b = document.getElementById("btnGameMusic");
+        if (!b) return;
+        const show = !!themeMusicGroup();
+        b.hidden === show && (b.hidden = !show);
+        const on = themeMusicOn(), label = on ? dealText("關音樂", "Stop music") : dealText("播音樂", "Play music");
+        if (themeMusic.label !== label) {
+            themeMusic.label = label;
+            const w = b.querySelector(".music-word");
+            w && (w.textContent = label), b.classList.toggle("music-off", !on), b.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+        b.dataset.bound || (b.dataset.bound = "1", b.addEventListener("click", () => {
+            !function(on) {
+                themeMusic.muted = !on;
+            }(!themeMusicOn()), themeMusicTick();
+        }));
+    }
     function speechFlushWaiting() {
         const w = speechWaiting;
         w && (performance.now() > w.expires ? speechWaiting = null : speechRankOf(w.opts) < speechBusyRank() || (speechWaiting = null, 
@@ -10009,6 +10255,46 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 return !1;
             }
         }(text, opts, rank)) return null;
+        if (!praise && !english && function(text, opts, rank) {
+            const file = function(text) {
+                const key = String(null == text ? "" : text).replace(/[。！!\s]+$/, "");
+                return Object.prototype.hasOwnProperty.call(CUE_VOICE_LINES, key) ? CUE_VOICE_LINES[key] : "";
+            }(text);
+            if (!file) return !1;
+            let actx;
+            try {
+                actx = getAudioCtx();
+            } catch (e) {
+                return !1;
+            }
+            if (!actx || "running" !== actx.state) return cueVoicePreload(), !1;
+            const buf = cueVoice.buffers[file];
+            if (!buf) return cueVoicePreload(), !1;
+            try {
+                const src = actx.createBufferSource();
+                src.buffer = buf;
+                const g = actx.createGain();
+                g.gain.value = PRAISE_VOICE_GAIN, src.connect(g), g.connect(actx.destination);
+                const token = speechNow.token + 1;
+                speechNow = {
+                    rank: rank,
+                    token: token,
+                    until: performance.now() + 1e3 * buf.duration + PRAISE_VOICE_TAIL_MS
+                };
+                const item = {
+                    src: src,
+                    token: token,
+                    kind: "cue",
+                    key: file
+                };
+                return src.onended = () => {
+                    praiseVoice.playing === item && (praiseVoice.playing = null), speechNow.token === token && (speechNow.rank = 0, 
+                    speechWaiting && setTimeout(speechFlushWaiting, SPEECH_WAIT_GAP_MS)), opts && opts.onend && opts.onend();
+                }, src.start(), praiseVoice.playing = item, !0;
+            } catch (e) {
+                return !1;
+            }
+        }(text, opts, rank)) return null;
         const numbered = !english && function(text) {
             return /\d/.test(String(text || ""));
         }(text), spokenText = english ? window.YCHLanguage.translateToEnglish(text) : function(text) {
@@ -10041,6 +10327,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             finished(), opts && opts.onerror && opts.onerror(ev);
         }, window.speechSynthesis.speak(u), u;
     }
+    themeMusic.timer = setInterval(themeMusicTick, 250);
     let feedbackSpeechTimer = 0;
     function speakAfterFeedback(text, delay, opts) {
         clearTimeout(feedbackSpeechTimer);
@@ -11257,7 +11544,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         if (isShoulderFlexionLevel()) hint.textContent = "已選患側肩、手肘及軀幹入鏡；患臂自然垂低。"; else if (isLevel6RealToolTask()) {
             const w = level6ToolWords();
             hint.textContent = "患手揸住" + (w.holding || w.noun) + "入鏡。慢慢" + w.open + "、" + w.close + "幾次。", 
-            openCheck.textContent = "○ " + w.open + w.noun, closeCheck.textContent = "○ " + w.close + w.noun;
+            openCheck.textContent = "○ " + (w.openFull || w.open + w.noun), closeCheck.textContent = "○ " + w.close + w.noun;
         } else isLevel6DigiflexTask() ? (hint.textContent = "患手揸住握力器，成隻手入鏡。「偵測」打咗剔就可以按「開始遊戲」。想更貼合自己手力，可以先放鬆、揸實幾次（可選）。", 
         openCheck.textContent = "○ 放鬆揸住握力器（可選）", closeCheck.textContent = "○ 揸實握力器（可選）") : isChopsticksMode() ? hint.textContent = "患手揸住筷子入鏡（手背向鏡頭）；見綠點即可按「開始遊戲」。" : isLevel6() || isLevel67BareMode() ? (hint.textContent = "拇指、食指、中指入鏡。先張開，再輕捏。", 
         openCheck.textContent = "○ 張開三指", closeCheck.textContent = "○ 三指輕捏") : isPegMode() ? (hint.textContent = "手掌及指尖入鏡。先放鬆，再輕輕合手指。", 
@@ -14210,7 +14497,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             }(), ""); else if ("shop5" === advCurrent) setActionPrompt(function() {
                                 const st = shopCurrentStep();
                                 return st && "rep" === st.kind && "idle" === shopStory.anim.phase ? shop5RealProp(st) ? shop5.carrying ? "擺去着燈嗰度" : "隻手去着燈嗰度" : shop5.carrying ? shop5.onDst ? "打開隻手" : "擺去着燈嗰度" : picker.hoverId ? "揸拳頭" : "隻手去着燈嗰度" : "";
-                            }(), ""); else if ("peg_laundry" === advCurrent) isLaundryStory5Game() ? setActionPrompt(advancedHeld ? laundryPeg.onDst ? "打開隻手" : "擺去着燈嗰度" : advancedHover ? "揸拳頭" : "隻手去着燈嗰度", "") : setActionPrompt(advancedHeld ? level6Strict() ? laundryPeg.onDst ? "鬆開衣夾" : "移到目的地" : "移到目的地，等一等" : advancedHover ? level6Strict() && isGrasping && !picker.armed ? "先鬆開衣夾" : "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
+                            }(), ""); else if ("peg_laundry" === advCurrent) isLaundryStory5Game() ? setActionPrompt(advancedHeld ? laundryPeg.onDst ? "打開隻手" : "擺去着燈嗰度" : advancedHover ? "揸拳頭" : "隻手去着燈嗰度", "") : setActionPrompt(advancedHeld ? level6Strict() ? laundryPeg.onDst ? "放鬆" : "移到目的地" : "移到目的地，等一等" : advancedHover ? level6Strict() && isGrasping && !picker.armed ? "先放鬆" : "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
                                 const advancedArmed = !(!carrier.armed && !picker.armed);
                                 setActionPrompt(isGrasping ? !level6AutoPlaceEnabled() && !level6Strict() || advancedArmed || level6QuickReadyEnabled() ? "捏住" : "先打開隻手" : "捏住攞起", "");
                             } else setActionPrompt("打開隻手", "");
@@ -14895,18 +15182,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                     stepSay(teaServeOrderText(w) + dealText("。", "."));
                                 } catch (e) {}
                             }
-                            const zone = picker.heldId && function(G, w) {
+                            picker.heldId && T.pickInRing && cursorX >= 0 && (!T.pickAt || Math.hypot(cursorX - T.pickAt.x, cursorY - T.pickAt.y) >= .95 * G.r) && (T.pickInRing = !1);
+                            const zone = picker.heldId && (T.pickInRing || function(G, w) {
                                 return cursorX >= 0 && Math.hypot(cursorX - w.x, cursorY - w.y) <= .95 * G.r;
-                            }(G, w) ? TEA_SERVE_NO_ZONE : function(G, member) {
-                                const g = G.g, m = g.members[member], ring = teaServeRing(G, member), top = m.bottom - m.h - .5 * g.bubH, bottom = Math.max(m.placeBottom + .04 * g.fh, ring.y + 1.1 * ring.ry), left = Math.min(m.x - .55 * g.slotW, ring.x - 1.1 * ring.rx), right = Math.max(m.x + .55 * g.slotW, ring.x + 1.1 * ring.rx);
-                                return {
-                                    type: "tea_serve",
-                                    x: (left + right) / 2,
-                                    y: (top + bottom) / 2,
-                                    w: right - left,
-                                    h: bottom - top
-                                };
-                            }(G, w.member);
+                            }(G, w) && !teaServeInRing(G, w.member)) ? TEA_SERVE_NO_ZONE : teaServeZone(G, w.member);
                             if (!picker.heldId) return T.carrying = !1, picker.poll([ {
                                 id: w.id,
                                 x: w.x,
@@ -14914,7 +15193,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                 r: G.pr,
                                 label: w.dish.zh
                             } ], zone), T.pct = picker.pct, void (picker.heldId === w.id && (T.carrying = !0, 
-                            T.lastAt = null));
+                            T.lastAt = null, T.pickInRing = teaServeInRing(G, w.member) || pointInsideZone(cursorX, cursorY, teaServeZone(G, w.member)), 
+                            T.pickAt = {
+                                x: cursorX,
+                                y: cursorY
+                            }));
                             T.carrying = !0;
                             const held = {
                                 id: w.id,
@@ -15041,7 +15324,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             const held = picker.heldId || carrier.heldId || "";
                             if (!held) return void (heldPromptKey = "");
                             const key = advCurrent + ":" + held;
-                            key !== heldPromptKey && (heldPromptKey = key, isLevel6RealToolTask() ? (level6ToolWords().open, 
+                            key !== heldPromptKey && (heldPromptKey = key, isLevel6RealToolTask() ? level6ToolWords().openFull || (level6ToolWords().open, 
                             level6ToolWords().noun) : level6AutoPlaceEnabled() || isLevel67BareMode() || isPegMode(), 
                             speakCantonese(isLevel6RealToolTask() ? isLaundryPegStoryGame() ? "攞住，擺過去。" : "攞住，擺去衫架。" : level6AutoPlaceEnabled() ? "攞住，" + plainHeldWhere() + "。" : "攞住。" + plainHeldWhere() + "，打開隻手。"));
                         }());
@@ -16275,7 +16558,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v157  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v162  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -16722,6 +17005,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         spoken: new Set,
         lastSpokenAt: -1 / 0,
         lastPhrase: "",
+        holdTurn: 0,
+        pegTurn: 0,
         holdId: "",
         holdStartedAt: 0,
         holdStartY: null,
@@ -16736,18 +17021,20 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function publicPatientVoiceSay(phase, itemId, silent = !1) {
         const phrase = function(phase) {
-            return "contact" === phase && isXmas6Game() ? "" : "contact" === phase ? "5" === state.level ? "揸拳頭" : isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD : "reopen" === phase ? level6AutoPlaceEnabled() ? "打開隻手" : level6Strict() ? isLevel6Peg() ? "鬆開衣夾" : isXmas6Game() ? "鬆開" : "打開隻手" : "" : "raise" === phase ? isXmas5Game() ? function() {
+            return "contact" === phase && isXmas6Game() ? "" : "contact" === phase ? "5" === state.level ? "揸拳頭" : isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD : "reopen" === phase ? level6AutoPlaceEnabled() ? "打開隻手" : level6Strict() ? isLevel6Peg() ? "放鬆" : isXmas6Game() ? "鬆開" : "打開隻手" : "" : "raise" === phase ? isXmas5Game() ? function() {
                 const s = xmasCurrentStep();
                 return s && "rep" === s.kind ? "掛" + xmas5Name(s.action, s.loop ? 0 : s.k).zh : "";
             }() : "舉高隻手" : "target" === phase ? "5" === state.level ? "打開隻手" : isXmas6Game() ? level6Strict() ? "鬆開" : "" : isLevel6Chopsticks() ? "鬆開筷子" : isLevel6Peg() ? !laundryAutoHangEnabled() && !isLaundryPegStoryGame() || level6Strict() ? "放手" : "等一等" : level6AutoPlaceEnabled() ? "等一等" : "打開隻手" : "";
         }(phase);
         if (!phrase) return "";
         const now = nowMs(), key = publicPatientVoiceGuide.cycle + ":" + phase + ":" + String(itemId || "");
-        return publicPatientVoiceGuide.spoken.has(key) || "target" !== phase && now - publicPatientVoiceGuide.lastSpokenAt < PUBLIC_PATIENT_VOICE_COOLDOWN_MS ? "" : (publicPatientVoiceGuide.spoken.add(key), 
-        publicPatientVoiceGuide.lastSpokenAt = now, publicPatientVoiceGuide.lastPhrase = phrase, 
-        silent || speakCantonese(phrase, {
+        if (publicPatientVoiceGuide.spoken.has(key) || "target" !== phase && now - publicPatientVoiceGuide.lastSpokenAt < PUBLIC_PATIENT_VOICE_COOLDOWN_MS) return "";
+        publicPatientVoiceGuide.spoken.add(key), publicPatientVoiceGuide.lastSpokenAt = now;
+        let say = phrase;
+        return silent || phrase !== PLAIN_VERB_CHOPSTICK_HOLD ? !silent && "contact" === phase && phrase === PLAIN_VERB_PINCH_HOLD && isLevel6Peg() && ++publicPatientVoiceGuide.pegTurn % PLAIN_VERB_PEG_HOLD_EVERY === 0 && (say = PLAIN_VERB_PEG_HOLD_SOMETIMES) : say = PLAIN_VERB_CHOPSTICK_HOLD_TURNS[publicPatientVoiceGuide.holdTurn++ % PLAIN_VERB_CHOPSTICK_HOLD_TURNS.length], 
+        publicPatientVoiceGuide.lastPhrase = say, silent || speakCantonese(say, {
             rate: .8
-        }), phrase);
+        }), say;
     }
     function updatePublicPatientVoiceGuide(spec) {
         if (!isPatientVisualCueMode() || !state.running || state.paused) return "";
@@ -16817,11 +17104,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
     }
     function graspPrompt(key) {
-        if (laundryAutoHangEnabled() && isLevel6RealToolTask()) return "prep" === key ? "鬆開衣夾" : "hold" === key ? "捏住衣夾攞起" : "carry" === key ? "舉高去衣架" : "對準衣架，自動掛上";
+        if (laundryAutoHangEnabled() && isLevel6RealToolTask()) return "prep" === key ? "放鬆" : "hold" === key ? "捏住衣夾攞起" : "carry" === key ? "舉高去衣架" : "對準衣架，自動掛上";
         if (isXmas6Game()) return "prep" === key || "hold" === key ? "攞飾物" : "掛飾物";
         if (isLevel6RealToolTask()) {
             const w = level6ToolWords();
-            return "prep" === key ? w.open + w.noun : "hold" === key ? "peg" === state.level6Task ? "捏住衣夾攞起" : w.close + w.noun + "拿起" : "carry" === key ? "保持夾住" : w.open + w.noun + "放下";
+            return "prep" === key ? w.openFull || w.open + w.noun : "hold" === key ? "peg" === state.level6Task ? "捏住衣夾攞起" : w.close + w.noun + "拿起" : "carry" === key ? "保持夾住" : w.openFull || w.open + w.noun + "放下";
         }
         return isLevel6() || isLevel67BareMode() ? "prep" === key ? "張開三指" : "hold" === key ? "三指輕捏" : "carry" === key ? "保持輕捏" : "張開三指放下" : isPegMode() ? "prep" === key ? "放鬆張開手指" : "hold" === key ? "輕輕合手指" : "carry" === key ? "保持手指輕合" : "放鬆張開手指放下" : isChopsticksMode() ? "prep" === key ? "食指及中指稍伸直" : "hold" === key ? "食指及中指稍屈曲" : "carry" === key ? "保持兩指稍屈曲" : "食指及中指稍伸直放下" : "prep" === key ? "張開手" : "hold" === key ? "輕輕合手拿起" : "carry" === key ? "保持輕握" : "張開手放下";
     }
@@ -17244,6 +17531,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const reason = endReason || "time_up";
         try {
             xmasBgStop();
+        } catch (_e) {}
+        try {
+            themeMusicNext(), themeMusicFresh();
         } catch (_e) {}
         try {
             trackPromptReset(!1), stepRepeatClear();
@@ -17753,6 +18043,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const r = Math.max(0, (item.r || 0) + margin), left = zone.x - zone.w / 2, right = zone.x + zone.w / 2, top = zone.y - zone.h / 2, bottom = zone.y + zone.h / 2, nearestX = Math.max(left, Math.min(cursorX, right)), nearestY = Math.max(top, Math.min(cursorY, bottom));
         return Math.hypot(cursorX - nearestX, cursorY - nearestY) <= r;
     }
+    function shop5Ring(q, put, cw, ch) {
+        if (!q) return q;
+        const m = Math.min(cw, ch), r = Math.max(q.r, m * (put ? .18 : ch > cw ? .14 : .16)), pad = 1.12 * r;
+        return {
+            x: Math.max(pad, Math.min(cw - pad, q.x)),
+            y: Math.max(pad, Math.min(ch - pad, q.y)),
+            r: r
+        };
+    }
     function shop5Zone(dst) {
         const reach = dst.r + .06 * Math.min(gameCanvas.width, gameCanvas.height);
         return {
@@ -17786,6 +18085,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         pct: 0,
         backs: 0,
         placed: 0,
+        pickInRing: !1,
+        pickAt: null,
         say: 0,
         last: null,
         spokenKey: "",
@@ -17875,11 +18176,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             fh = Math.max(30, fh * (lowMax - headTop) / (y + r - headTop));
         }
         const gap = Math.min(.31 * sw, 2.25 * L.r);
-        return g.ringRx = Math.min(.62 * slotW, .56 * fh), g.ringRy = .42 * fh, g.ringDy = .26 * fh, 
-        g.bubH = bubH, g.slotW = slotW, g.fh = fh, g.ds = .46 * fh, g.bowlW = .52 * fh, 
-        g.tableTop = L.tableTop, g.tableRx = L.tableRx, g.tableRy = L.tableRy, g.tableCy = L.tableCy, 
-        g.members = L.members, g.bigX = g.scx, g.bigH = 2 * L.r, g.bigY = L.y + .05 * L.r, 
-        g.bigW = ((TEA_SERVE_TRAY - 1) / 2 * gap + 1.35 * L.r) / .78, {
+        return g.ringR = Math.max(Math.min(.62 * slotW, .56 * fh), .18 * Math.min(cw, ch)), 
+        g.ringTop = .202 * fh, g.bubH = bubH, g.slotW = slotW, g.fh = fh, g.ds = .46 * fh, 
+        g.bowlW = .52 * fh, g.tableTop = L.tableTop, g.tableRx = L.tableRx, g.tableRy = L.tableRy, 
+        g.tableCy = L.tableCy, g.members = L.members, g.bigX = g.scx, g.bigH = 2 * L.r, 
+        g.bigY = L.y + .05 * L.r, g.bigW = ((TEA_SERVE_TRAY - 1) / 2 * gap + 1.35 * L.r) / .78, 
+        {
             g: g,
             r: L.r,
             pr: L.r * TEA_SERVE_PICK_K,
@@ -17915,12 +18217,26 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         return w ? dealText("我想食" + w.dish.zh, "I would like " + w.dish.en) : "";
     }
     function teaServeRing(G, member) {
-        const g = G.g, m = g.members[member], lim = 1.1 * g.ringRx + .3 * g.pad;
+        const g = G.g, m = g.members[member], R = g.ringR, lim = 1.1 * R + .3 * g.pad;
         return {
             x: Math.max(g.sx + lim, Math.min(g.sx + g.sw - lim, m.x)),
-            y: m.edge + g.ringDy,
-            rx: g.ringRx,
-            ry: g.ringRy
+            y: m.edge - g.ringTop + 1.1 * R,
+            rx: R,
+            ry: R
+        };
+    }
+    function teaServeInRing(G, member) {
+        const q = teaServeRing(G, member);
+        return cursorX >= 0 && Math.hypot(cursorX - q.x, cursorY - q.y) <= q.rx;
+    }
+    function teaServeZone(G, member) {
+        const g = G.g, m = g.members[member], ring = teaServeRing(G, member), top = m.bottom - m.h - .5 * g.bubH, bottom = Math.max(m.placeBottom + .04 * g.fh, ring.y + 1.1 * ring.ry), left = Math.min(m.x - .55 * g.slotW, ring.x - 1.1 * ring.rx), right = Math.max(m.x + .55 * g.slotW, ring.x + 1.1 * ring.rx);
+        return {
+            type: "tea_serve",
+            x: (left + right) / 2,
+            y: (top + bottom) / 2,
+            w: right - left,
+            h: bottom - top
         };
     }
     const TEA_SERVE_NO_ZONE = {
@@ -18017,7 +18333,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             "移到放牌區": "擺去放牌區",
             "移到花瓶": "擺去花瓶",
             "請放鬆夾仔": "擺過去，放鬆衣夾",
-            "鬆開衣夾放下": "擺過去，放鬆衣夾"
+            "鬆開衣夾放下": "擺過去，放鬆衣夾",
+            "放鬆衣夾放下": "擺過去，放鬆衣夾"
         }[short] || short;
     }
     function nearestItem(items) {
@@ -20068,7 +20385,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";
+  const LEVEL_APP_BUILD = "v162-20261208-music-button";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "fthue-rehab-v157-20261208-level6-difficulty";
+const CACHE_VERSION = "fthue-rehab-v162-20261208-music-button";
 const OFFLINE_PAGE = "./offline.html";
 
 importScripts("./offline-assets.js");
