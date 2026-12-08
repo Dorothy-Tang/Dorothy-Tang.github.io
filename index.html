@@ -1227,7 +1227,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="level-select has-shoulder-demos" id="btnLevel3" data-level="3">
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 3</span>
-            <h3 class="kungfu">佛光初現</h3>
+            <h3 class="kungfu">旭日初升</h3>
             <p class="lv-kungfu-sub">初現曙光，神功開竅</p>
             <p class="lv-clinical">膊頭屈曲 30–60°</p>
           </div>
@@ -1331,7 +1331,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         <button class="level-select" id="btnLevel67" data-level="67">
           <div class="level-copy">
             <span class="lv-tag">FTHUE Level 6</span>
-            <h3 class="kungfu">萬佛朝宗</h3>
+            <h3 class="kungfu">登峰造極</h3>
             <p class="lv-kungfu-sub">終極境界，彈指神通</p>
             <p class="lv-action">三指張開 → 輕捏拿起 → 移動 → 張開放下</p>
           </div>
@@ -1448,6 +1448,24 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
           </button>
           <button class="option-btn selected" type="button" data-dimsum-serve="classic">
             <span id="dimsumServeClassicName">點心分類</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- v157：Level 6 難度（手指要捏得幾實）。筷子點心唔睇手指，所以冇呢張卡 -->
+    <div class="card simple-card" id="level6GripCard" data-accordion="level6-grip" hidden>
+      <h2><span>難度</span>
+        <span class="selected-preview" id="preview-level6-grip">簡單</span></h2>
+      <div class="card-body">
+        <div class="option-row" id="level6GripOptions">
+          <button class="option-btn selected" type="button" data-level6-grip="easy">
+            簡單
+          </button>
+          <button class="option-btn" type="button" data-level6-grip="medium">
+            中等
+          </button>
+          <button class="option-btn" type="button" data-level6-grip="hard">
+            難
           </button>
         </div>
       </div>
@@ -1978,6 +1996,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         laundryDifficulty: "basic",
         fridgeDifficulty: "basic",
         cookSqueezeAmount: "normal",
+        level6Grip: "easy",
         dimsumDifficulty: "basic",
         theme: "dimsum",
         laundryLoadSize: "medium",
@@ -2084,6 +2103,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function isLevel6Chopsticks() {
         return isLevel6() && "chopsticks" === state.level6Task;
     }
+    function isLevel6Peg() {
+        return isLevel6() && "peg" === state.level6Task;
+    }
     function isLevel6ToolGestureTask() {
         return isLevel6() && !isLevel6Chopsticks();
     }
@@ -2096,7 +2118,30 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function level6ReleaseAnywhere() {
         return isLevel6() && !isLevel6Chopsticks() && !isLevel6DigiflexTask();
     }
-    const level6Toward = {
+    const LEVEL6_GRIP_TIERS = [ "easy", "medium", "hard" ], LEVEL6_GRIP_LABELS = {
+        easy: "簡單",
+        medium: "中等",
+        hard: "難"
+    };
+    function level6GripApplies() {
+        return "67" === state.level && "chopsticks" !== state.level6Task;
+    }
+    function level6GripTier() {
+        return level6GripApplies() && LEVEL6_GRIP_TIERS.includes(state.level6Grip) ? state.level6Grip : "easy";
+    }
+    function level6Strict() {
+        return "hard" === level6GripTier();
+    }
+    const LEVEL6_GRIP_BARE_ENTER = {
+        medium: .44,
+        hard: .3
+    }, LEVEL6_GRIP_TOOL_ENTER = {
+        medium: .2,
+        hard: .15
+    }, LEVEL6_GRIP_TOOL_UNCALIBRATED = {
+        medium: .95,
+        hard: .9
+    }, level6Toward = {
         key: null,
         d0: -1,
         best: -1
@@ -4965,7 +5010,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             }
             !function() {
                 const now = nowMs(), last = xmasStory.lastTickMs || now;
-                xmasStory.lastTickMs = now, xmasWaitingForLift() && (xmasStory.waitMs += Math.max(0, Math.min(250, now - last)), 
+                xmasStory.lastTickMs = now, xmasWaitingForLift() && (level6Strict() ? xmasStory.waitMs = 0 : (xmasStory.waitMs += Math.max(0, Math.min(250, now - last)), 
                 !(xmasStory.waitMs < 15e3) && xmasWaitingForLift() && (isXmas5Game() ? function() {
                     const want = xmas5WantedItem();
                     if (!want) return !1;
@@ -4983,7 +5028,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                     score += 10, correctCount++, updateHUD());
                 }() : (startXmasAction(!0), "fly" === xmasStory.anim.phase && (xmasStory.autoReps++, 
                 score += 10, correctCount++, updateHUD(), shoulderFlexionCycleAwarded = !0, shoulderRewardCycle.active && shoulderRewardCycle.reset(), 
-                startShoulderRewardCycle(), shoulderRewardCycle.repetitionReady = !0))));
+                startShoulderRewardCycle(), shoulderRewardCycle.repetitionReady = !0)))));
             }();
         }();
         const X = xmasGeometry(cw, ch), g = X.g, T = X.tree, anim = xmasStory.anim, css = g.cssScale, now = nowMs(), step = anim.step || xmasCurrentStep() || {
@@ -8337,6 +8382,18 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
         });
     }
+    function renderLevel6GripSettings() {
+        const card = document.getElementById("level6GripCard");
+        if (!card) return;
+        const enabled = level6GripApplies();
+        if (card.hidden = !enabled, !enabled) return;
+        const key = level6GripTier();
+        document.getElementById("preview-level6-grip").textContent = LEVEL6_GRIP_LABELS[key], 
+        document.querySelectorAll("#level6GripOptions [data-level6-grip]").forEach(button => {
+            const selected = button.dataset.level6Grip === key;
+            button.classList.toggle("selected", selected), button.setAttribute("aria-pressed", selected ? "true" : "false");
+        });
+    }
     function renderCookSqueezeSettings() {
         const card = document.getElementById("cookSqueezeCard");
         if (!card) return;
@@ -8526,8 +8583,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 setupGuide && (setupGuide.textContent = "2" === state.level ? "相機：患側前斜約 45°；肩、肘、腕及桌面入鏡。" : "3" === state.level || "4" === state.level ? "相機：橫放，患側前斜約 30–45°；軀幹及全臂入鏡。" : "相機：患手及手指入鏡。"), 
                 renderShoulderExerciseModeSettings(), renderHandCheckSettings(), renderShoulderTargetSettings(), 
                 renderLaundryDifficultySettings(), renderLaundry5PlaySettings(), renderDimsumServeSettings(), 
-                renderFridgeDifficultySettings(), renderCookSqueezeSettings(), renderDimsumDifficultySettings(), 
-                renderTimingSettings(), function() {
+                renderFridgeDifficultySettings(), renderCookSqueezeSettings(), renderLevel6GripSettings(), 
+                renderDimsumDifficultySettings(), renderTimingSettings(), function() {
                     const slot = document.getElementById("sceneOptionSlot");
                     if (!slot) return;
                     slot.innerHTML = "";
@@ -9103,6 +9160,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         button && isDimsumServeChoice() && (state.dimsumServe = "teahouse" === button.dataset.dimsumServe, 
         state.dimsumServe && (state.dimsumDifficulty = "basic"), renderDimsumServeSettings(), 
         renderDimsumDifficultySettings());
+    }), document.getElementById("level6GripOptions").addEventListener("click", e => {
+        const button = e.target.closest("[data-level6-grip]");
+        if (!button || !level6GripApplies()) return;
+        const pick = button.dataset.level6Grip;
+        state.level6Grip = LEVEL6_GRIP_TIERS.includes(pick) ? pick : "easy", renderLevel6GripSettings();
     }), document.getElementById("cookSqueezeOptions").addEventListener("click", e => {
         const button = e.target.closest("[data-cook-squeeze]");
         if (!button || "67" !== state.level || "cooking" !== state.level6Task) return;
@@ -9217,7 +9279,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         }
         if ("67" === state.level) {
             const task = state.level6Task;
-            return "cooking" === task ? [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ] : "chopsticks" === task ? isTeaServeGame() ? [ "睇邊個想食乜", "筷子尖指住點心，等一等", "夾去佢度，等一等" ] : "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ] : "peg" === task ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", "等一等，就放低" ];
+            if ("cooking" === task) return [ "揸一下握力器", "再放鬆隻手", "咁就計一次" ];
+            if ("chopsticks" === task) return isTeaServeGame() ? [ "睇邊個想食乜", "筷子尖指住點心，等一等", "夾去佢度，等一等" ] : "complex" === state.dimsumDifficulty ? [ "睇上面要邊款點心", "筷子尖指住佢，等一等", "夾去隻碟，等一等" ] : [ "筷子尖指住點心", "等一等，就夾起", "夾去隻碟，等一等" ];
+            const strict = level6Strict();
+            return "peg" === task ? strict ? !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，鬆開衣夾" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "鬆開衣夾，就掛好" ] : !1 !== state.laundryPegStory ? [ "隻手去着燈嗰度", "捏住衣夾，攞起件衫", "擺到目的地，等一等" ] : [ "捏住衣夾，攞起件衫", "舉高，擺去衫架", "等一等，就掛好" ] : "xmastree" === task ? strict ? [ "捏住，攞燈飾", "鬆開，掛燈飾" ] : [ "攞燈飾", "掛燈飾" ] : "cards" === task ? [ "睇上面要邊隻花", "三隻手指，捏起張牌", strict ? "擺去放牌區，打開隻手" : "擺去放牌區，等一等" ] : "mahjong" === task ? [ "揀一組牌", "三隻手指，捏起佢", strict ? "擺去放牌區，打開隻手" : "擺去放牌區，等一等" ] : [ "三隻手指，捏起枝花", "擺去花瓶", strict ? "打開隻手，放低" : "等一等，就放低" ];
         }
         return "cards" === theme ? [ "睇上面要邊隻花", "揸拳頭，攞起張牌", "擺去放牌區，打開隻手" ] : "mahjong" === theme ? [ "揀一組牌", "揸拳頭，攞起佢", "擺去放牌區，打開隻手" ] : "flowers" === theme ? [ "揸拳頭，攞起枝花", "擺入花瓶", "打開隻手，放低" ] : "laundry" === theme ? isLaundryStory5Game() ? [ "揸拳頭，攞起件衫", "擺去着燈嗰度", "打開隻手，放低" ] : [ "揸拳頭，攞起件衫", "擺入同色嘅籃", "打開隻手，放低" ] : "xmastree" === theme ? [ "揸拳頭，攞燈飾", "打開隻手，掛燈飾" ] : "supermarket" === theme ? [ "揸拳頭，攞起貨品", "擺去着燈嗰度", "打開隻手，放低" ] : "fridge" === theme ? [ "揸拳頭，攞起食物", isFridgeZoneMode() ? "擺入着燈嗰格" : "擺入雪櫃", "打開隻手，放低" ] : "dimsum" === theme ? isTeaServeGame() ? [ "睇邊個想食乜", "揸拳頭，攞起點心", "擺去佢度，打開隻手" ] : [ "揸拳頭，攞起點心", "擺去同款嗰籠", "打開隻手，放低" ] : [ "揸拳頭，攞起" + item, "擺去同款嗰度", "打開隻手，放低" ];
     }
@@ -10674,9 +10739,17 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             adaptive: !!adaptiveT,
                             lowered: !!t.adaptiveLowered
                         };
-                        const flexT = state.personalChopstickFlex || chopstickFlexAdapt.thresholds, flexBothClosed = !!(chopstickFlex?.valid && flexT && chopstickFlex.indexRatio <= flexT.indexEnter && chopstickFlex.middleRatio <= flexT.middleEnter), flexBothReopened = !!(chopstickFlex?.valid && flexT && chopstickFlex.indexRatio >= flexT.indexExit && chopstickFlex.middleRatio >= flexT.middleExit), flexBothOpen = !!(chopstickFlex?.valid && flexT && chopstickFlex.indexRatio >= flexT.indexOpen && chopstickFlex.middleRatio >= flexT.middleOpen), apertureClosed = ratio <= t.enter, decisiveFlexState = useChopstickFlex ? flexBothClosed ? "closed" : flexBothReopened ? "open" : "" : "";
+                        const flexT = state.personalChopstickFlex || chopstickFlexAdapt.thresholds, flexBothClosed = !!(chopstickFlex?.valid && flexT && chopstickFlex.indexRatio <= flexT.indexEnter && chopstickFlex.middleRatio <= flexT.middleEnter), flexBothReopened = !!(chopstickFlex?.valid && flexT && chopstickFlex.indexRatio >= flexT.indexExit && chopstickFlex.middleRatio >= flexT.middleExit), flexBothOpen = !!(chopstickFlex?.valid && flexT && chopstickFlex.indexRatio >= flexT.indexOpen && chopstickFlex.middleRatio >= flexT.middleOpen), pinchAt = function(t) {
+                            const tier = level6GripTier();
+                            if ("easy" === tier || !t || !Number.isFinite(t.enter)) return t ? t.enter : NaN;
+                            if (Number.isFinite(t.comboClosed) && Number.isFinite(t.comboRange)) {
+                                const r = t.comboRange;
+                                return Math.min(t.enter, t.comboClosed + Math.max(r * LEVEL6_GRIP_TOOL_ENTER[tier], Math.min(.25 * r, .012)));
+                            }
+                            return t.enter * LEVEL6_GRIP_TOOL_UNCALIBRATED[tier];
+                        }(t), decisiveFlexState = useChopstickFlex ? flexBothClosed ? "closed" : flexBothReopened ? "open" : "" : "";
                         return {
-                            isPinching: isPinchingPrev ? !(decisiveFlexState ? "open" === decisiveFlexState : (bothReopened || decisiveReopen) && pegGateOpen) : decisiveFlexState ? "closed" === decisiveFlexState : apertureClosed,
+                            isPinching: isPinchingPrev ? !(decisiveFlexState ? "open" === decisiveFlexState : (bothReopened || decisiveReopen) && pegGateOpen) : decisiveFlexState ? "closed" === decisiveFlexState : ratio <= pinchAt,
                             ratio: ratio,
                             indexRatio: indexRatio,
                             middleRatio: middleRatio,
@@ -10699,7 +10772,12 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         const distance = (a, b) => {
                             const dx = a.x - b.x, dy = a.y - b.y, dz = .35 * (a.z - b.z);
                             return Math.hypot(dx, dy, dz);
-                        }, palmLength = distance(lm[9], lm[0]), palmWidth = 1.35 * distance(lm[5], lm[17]), scale = Math.max(palmLength, palmWidth), indexGap = distance(lm[4], lm[8]), middleGap = distance(lm[4], lm[12]), indexRatio = scale < .001 ? 1 : indexGap / scale, middleRatio = scale < .001 ? 1 : middleGap / scale, nearRatio = Math.min(indexRatio, middleRatio), farRatio = Math.max(indexRatio, middleRatio), ratio = .68 * nearRatio + .32 * farRatio, pinchThresholds = state, personal = Number.isFinite(pinchThresholds.personalPinchEnter) && Number.isFinite(pinchThresholds.personalPinchExit) && Number.isFinite(pinchThresholds.personalPinchOpen), enter = personal ? pinchThresholds.personalPinchEnter : PINCH_ENTER, exit = personal ? pinchThresholds.personalPinchExit : PINCH_EXIT, open = personal ? pinchThresholds.personalPinchOpen : PINCH_OPEN, bothClearlyClosed = indexRatio <= enter && middleRatio <= enter, asymmetricLightClose = nearRatio <= .82 * enter && farRatio <= Math.max(exit, 1.28 * enter);
+                        }, palmLength = distance(lm[9], lm[0]), palmWidth = 1.35 * distance(lm[5], lm[17]), scale = Math.max(palmLength, palmWidth), indexGap = distance(lm[4], lm[8]), middleGap = distance(lm[4], lm[12]), indexRatio = scale < .001 ? 1 : indexGap / scale, middleRatio = scale < .001 ? 1 : middleGap / scale, nearRatio = Math.min(indexRatio, middleRatio), farRatio = Math.max(indexRatio, middleRatio), ratio = .68 * nearRatio + .32 * farRatio, pinchThresholds = state, personal = Number.isFinite(pinchThresholds.personalPinchEnter) && Number.isFinite(pinchThresholds.personalPinchExit) && Number.isFinite(pinchThresholds.personalPinchOpen), enter = personal ? pinchThresholds.personalPinchEnter : PINCH_ENTER, exit = personal ? pinchThresholds.personalPinchExit : PINCH_EXIT, open = personal ? pinchThresholds.personalPinchOpen : PINCH_OPEN, closeAt = function(enter, exit) {
+                            const f = LEVEL6_GRIP_BARE_ENTER[level6GripTier()];
+                            if (!f) return enter;
+                            const gap = Math.max(.025, (exit - enter) / .14), closed = enter - .56 * gap;
+                            return Math.min(enter, closed + Math.max(gap * f, Math.min(.56 * gap, .02)));
+                        }(enter, exit), bothClearlyClosed = indexRatio <= closeAt && middleRatio <= closeAt, asymmetricLightClose = nearRatio <= .82 * closeAt && farRatio <= Math.max(exit, 1.28 * closeAt);
                         return {
                             isPinching: isPinchingPrev ? !(indexRatio >= exit && middleRatio >= exit || farRatio >= open && nearRatio >= (enter + exit) / 2) : bothClearlyClosed || asymmetricLightClose,
                             ratio: ratio,
@@ -10894,11 +10972,11 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     const LAUNDRY_AUTO_HANG_MS = 400;
     let laundryAutoHangSince = 0;
     function laundryAutoHangEnabled() {
-        return isLaundryRackGame();
+        return !level6Strict() && isLaundryRackGame();
     }
     const LEVEL6_AUTO_PLACE_MS = 400, LEVEL6_AUTO_PLACE_THEMES = [ "flowers", "cards", "mahjong" ];
     function level6AutoPlaceEnabled() {
-        return isLevel6() && isGraspStyleMode() && !isLevel6RealToolTask() && LEVEL6_AUTO_PLACE_THEMES.includes(state.theme);
+        return !level6Strict() && isLevel6() && isGraspStyleMode() && !isLevel6RealToolTask() && LEVEL6_AUTO_PLACE_THEMES.includes(state.theme);
     }
     const PUBLIC_BARE_REOPEN_PREP_MS = 300, PUBLIC_BARE_IDLE_REOPEN_RANGE = .4;
     let bareUnpinchedSinceMs = 0;
@@ -10907,10 +10985,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     const LEVEL6_ARRIVE_ARM_MS = 100, LEVEL6_QUICK_READY_THEMES = [ "cards", "mahjong" ];
     function level6QuickReadyEnabled() {
-        return level6AutoPlaceEnabled() && LEVEL6_QUICK_READY_THEMES.includes(state.theme) || isLaundryPegStoryGame() && isGraspStyleMode();
+        return !level6Strict() && (level6AutoPlaceEnabled() && LEVEL6_QUICK_READY_THEMES.includes(state.theme) || isLaundryPegStoryGame() && isGraspStyleMode());
     }
     function level6ArriveArmEnabled() {
-        return isLevel6() && isGraspStyleMode() && (level6AutoPlaceEnabled() || isLevel6RealToolTask()) && !level6AnyItemHeld();
+        return !level6Strict() && isLevel6() && isGraspStyleMode() && (level6AutoPlaceEnabled() || isLevel6RealToolTask()) && !level6AnyItemHeld();
     }
     function level6SqueezedPickPoll(ctl, best, now, onItem) {
         if (!(best && onItem && isGrasping && level6QuickReadyEnabled())) return ctl.sqId = null, 
@@ -14132,9 +14210,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             }(), ""); else if ("shop5" === advCurrent) setActionPrompt(function() {
                                 const st = shopCurrentStep();
                                 return st && "rep" === st.kind && "idle" === shopStory.anim.phase ? shop5RealProp(st) ? shop5.carrying ? "擺去着燈嗰度" : "隻手去着燈嗰度" : shop5.carrying ? shop5.onDst ? "打開隻手" : "擺去着燈嗰度" : picker.hoverId ? "揸拳頭" : "隻手去着燈嗰度" : "";
-                            }(), ""); else if ("peg_laundry" === advCurrent) isLaundryStory5Game() ? setActionPrompt(advancedHeld ? laundryPeg.onDst ? "打開隻手" : "擺去着燈嗰度" : advancedHover ? "揸拳頭" : "隻手去着燈嗰度", "") : setActionPrompt(advancedHeld ? "移到目的地，等一等" : advancedHover ? "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
+                            }(), ""); else if ("peg_laundry" === advCurrent) isLaundryStory5Game() ? setActionPrompt(advancedHeld ? laundryPeg.onDst ? "打開隻手" : "擺去着燈嗰度" : advancedHover ? "揸拳頭" : "隻手去着燈嗰度", "") : setActionPrompt(advancedHeld ? level6Strict() ? laundryPeg.onDst ? "鬆開衣夾" : "移到目的地" : "移到目的地，等一等" : advancedHover ? level6Strict() && isGrasping && !picker.armed ? "先鬆開衣夾" : "捏住衣夾" : "移手去着燈位置", ""); else if (advancedHeld) setActionPrompt(level6AutoPlaceEnabled() ? "移到目標，等一等" : isGrasping ? "保持捏住" : "打開隻手放低", ""); else if (advancedHover) {
                                 const advancedArmed = !(!carrier.armed && !picker.armed);
-                                setActionPrompt(isGrasping ? !level6AutoPlaceEnabled() || advancedArmed || level6QuickReadyEnabled() ? "捏住" : "先打開隻手" : "捏住攞起", "");
+                                setActionPrompt(isGrasping ? !level6AutoPlaceEnabled() && !level6Strict() || advancedArmed || level6QuickReadyEnabled() ? "捏住" : "先打開隻手" : "捏住攞起", "");
                             } else setActionPrompt("打開隻手", "");
                         } else setActionPrompt("患手入鏡", "");
                         rewardIsOpen() || advDom && advDom.keep && advDom.keep.classList.contains("show") || ("cooking" === advCurrent ? (cook.announceAt && nowMs() >= cook.announceAt && (cook.announceAt = 0, 
@@ -14778,7 +14856,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                             y: cursorY
                                         });
                                     }
-                                    if (cursorX < 0 || !handDetected || detectionHeldGrace) laundryPeg.stayStart = 0; else if (Math.hypot(cursorX - pts.dst.x, cursorY - pts.dst.y) <= laundryPegDstReach(L, pts.dst)) {
+                                    if (laundryPeg.onDst = cursorX >= 0 && handDetected && Math.hypot(cursorX - pts.dst.x, cursorY - pts.dst.y) <= laundryPegDstReach(L, pts.dst), 
+                                    cursorX < 0 || !handDetected || detectionHeldGrace || level6Strict()) laundryPeg.stayStart = 0; else if (Math.hypot(cursorX - pts.dst.x, cursorY - pts.dst.y) <= laundryPegDstReach(L, pts.dst)) {
                                         const now = nowMs();
                                         laundryPeg.stayStart || (laundryPeg.stayStart = now), laundryPeg.pct = Math.min(1, (now - laundryPeg.stayStart) / LEVEL6_AUTO_PLACE_MS), 
                                         now - laundryPeg.stayStart >= LEVEL6_AUTO_PLACE_MS && laundryPegPlace({
@@ -16196,7 +16275,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v155  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v157  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -16657,10 +16736,10 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     }
     function publicPatientVoiceSay(phase, itemId, silent = !1) {
         const phrase = function(phase) {
-            return "contact" === phase && isXmas6Game() ? "" : "contact" === phase ? "5" === state.level ? "揸拳頭" : isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD : "reopen" === phase ? level6AutoPlaceEnabled() ? "打開隻手" : "" : "raise" === phase ? isXmas5Game() ? function() {
+            return "contact" === phase && isXmas6Game() ? "" : "contact" === phase ? "5" === state.level ? "揸拳頭" : isLevel6Chopsticks() ? PLAIN_VERB_CHOPSTICK_HOLD : PLAIN_VERB_PINCH_HOLD : "reopen" === phase ? level6AutoPlaceEnabled() ? "打開隻手" : level6Strict() ? isLevel6Peg() ? "鬆開衣夾" : isXmas6Game() ? "鬆開" : "打開隻手" : "" : "raise" === phase ? isXmas5Game() ? function() {
                 const s = xmasCurrentStep();
                 return s && "rep" === s.kind ? "掛" + xmas5Name(s.action, s.loop ? 0 : s.k).zh : "";
-            }() : "舉高隻手" : "target" === phase ? "5" === state.level ? "打開隻手" : isXmas6Game() ? "" : isLevel6Chopsticks() ? "鬆開筷子" : isLevel6() && "peg" === state.level6Task ? laundryAutoHangEnabled() || isLaundryPegStoryGame() ? "等一等" : "放手" : level6AutoPlaceEnabled() ? "等一等" : "打開隻手" : "";
+            }() : "舉高隻手" : "target" === phase ? "5" === state.level ? "打開隻手" : isXmas6Game() ? level6Strict() ? "鬆開" : "" : isLevel6Chopsticks() ? "鬆開筷子" : isLevel6Peg() ? !laundryAutoHangEnabled() && !isLaundryPegStoryGame() || level6Strict() ? "放手" : "等一等" : level6AutoPlaceEnabled() ? "等一等" : "打開隻手" : "";
         }(phase);
         if (!phrase) return "";
         const now = nowMs(), key = publicPatientVoiceGuide.cycle + ":" + phase + ":" + String(itemId || "");
@@ -16673,7 +16752,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function updatePublicPatientVoiceGuide(spec) {
         if (!isPatientVisualCueMode() || !state.running || state.paused) return "";
         const s = spec || {}, item = s.item || null, itemId = s.itemId || item?.id || item?.label || "item";
-        if ("contact" === s.phase) return s.touching && s.openForPickup ? publicPatientVoiceSay("contact", itemId, !!s.silent) : s.touching && isGrasping && level6AutoPlaceEnabled() && !level6QuickReadyEnabled() ? publicPatientVoiceSay("reopen", itemId, !!s.silent) : "";
+        if ("contact" === s.phase) return s.touching && s.openForPickup ? publicPatientVoiceSay("contact", itemId, !!s.silent) : s.touching && isGrasping && (level6AutoPlaceEnabled() || level6Strict()) && !level6QuickReadyEnabled() ? publicPatientVoiceSay("reopen", itemId, !!s.silent) : "";
         if ("pickup" === s.phase) {
             const target = function(item, zones) {
                 const list = Array.isArray(zones) ? zones.filter(Boolean) : [];
@@ -16831,7 +16910,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                 const l6 = xmasStory.l6;
                 return !!item && (l6.key !== item.xmasKey && (l6.key = item.xmasKey, l6.px = x, 
                 l6.py = y, l6.carried = !1, l6.overSince = 0), !l6.carried && Math.hypot(x - l6.px, y - l6.py) >= .15 * Math.min(gameCanvas.width, gameCanvas.height) && (l6.carried = !0), 
-                xmas5OverTree(item) ? (l6.overSince || (l6.overSince = now), l6.carried && now - l6.overSince >= LEVEL6_AUTO_PLACE_MS) : (l6.overSince = 0, 
+                xmas5OverTree(item) ? (l6.overSince || (l6.overSince = now), l6.carried && now - l6.overSince >= LEVEL6_AUTO_PLACE_MS && !level6Strict()) : (l6.overSince = 0, 
                 !1));
             }(heldItem, cursorX, cursorY, nowMs()), dropDwellMs = xmas6Held ? xmas6Auto ? 0 : xmas5OverTree(heldItem) ? 220 : Math.max(220, 500) : 220;
             if (releasing || xmas6Auto) {
@@ -16968,7 +17047,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             setActionPrompt(pickupArmPrompt(), "再輕輕合手"); else basicOpenStart = 0, basicGraspStart = 0, 
             directContact && function(item, x, y, still, now) {
                 const l6 = xmasStory.l6;
-                return !item || xmas5OverTree({
+                return level6Strict() || !item || xmas5OverTree({
                     x: x,
                     y: y,
                     r: item.r,
@@ -18490,7 +18569,22 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function cookStepGoal(st) {
         return isLevel6DigiflexTask() ? "揸一下握力器再放鬆，" + cookStepNeed(st) + " 次" : st.goal;
     }
-    const DIGIFLEX_RELATIVE_RISE = .25, DIGIFLEX_MIN_RISE = .03, DIGIFLEX_MAX_RISE = .08, DIGIFLEX_DEFAULT_GAP = .16, DIGIFLEX_OFF_FRACTION = .4, DIGIFLEX_OFF_FRACTION_LATE = .2, DIGIFLEX_LATE_MS = 2e3, DIGIFLEX_BASELINE_WINDOW_MS = 2500, DIGIFLEX_RESEED_MS = 3e3, DIGIFLEX_STUCK_MS = 4e3, DIGIFLEX_MIN_SQUEEZE_MS = 80, DIGIFLEX_ANIM_MS = 520, cook = {
+    const DIGIFLEX_RELATIVE_RISE = .25, DIGIFLEX_MIN_RISE = .03, DIGIFLEX_MAX_RISE = .08, DIGIFLEX_DEFAULT_GAP = .16, DIGIFLEX_OFF_FRACTION = .4, DIGIFLEX_OFF_FRACTION_LATE = .2, DIGIFLEX_GRIP = {
+        medium: {
+            rel: .35,
+            min: .04,
+            max: .11,
+            off: .5,
+            offLate: .3
+        },
+        hard: {
+            rel: .5,
+            min: .055,
+            max: .16,
+            off: .6,
+            offLate: .4
+        }
+    }, DIGIFLEX_LATE_MS = 2e3, DIGIFLEX_BASELINE_WINDOW_MS = 2500, DIGIFLEX_RESEED_MS = 3e3, DIGIFLEX_STUCK_MS = 4e3, DIGIFLEX_MIN_SQUEEZE_MS = 80, DIGIFLEX_ANIM_MS = 520, cook = {
         rounds: 0,
         idx: 0,
         reps: 0,
@@ -18627,10 +18721,16 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         d.hist.push(lastGraspScore), d.hist.length > 3 && d.hist.shift();
         const sc = medianValue(d.hist);
         d.lastScore = sc;
-        const calibrated = Number.isFinite(state.personalGraspEnter) && Number.isFinite(state.personalGraspExit), enter = calibrated ? state.personalGraspEnter : .56, exit = calibrated ? state.personalGraspExit : .5, gap = calibrated ? Math.max(.03, (enter - exit) / .25) : DIGIFLEX_DEFAULT_GAP, rise = Math.min(DIGIFLEX_MAX_RISE, Math.max(DIGIFLEX_MIN_RISE, gap * DIGIFLEX_RELATIVE_RISE));
+        const calibrated = Number.isFinite(state.personalGraspEnter) && Number.isFinite(state.personalGraspExit), enter = calibrated ? state.personalGraspEnter : .56, exit = calibrated ? state.personalGraspExit : .5, rise = function(gap) {
+            const rise = Math.min(DIGIFLEX_MAX_RISE, Math.max(DIGIFLEX_MIN_RISE, gap * DIGIFLEX_RELATIVE_RISE)), g = DIGIFLEX_GRIP[level6GripTier()];
+            return g ? Math.min(g.max, Math.max(g.min, gap * g.rel)) : rise;
+        }(calibrated ? Math.max(.03, (enter - exit) / .25) : DIGIFLEX_DEFAULT_GAP);
         if (d.rise = rise, d.squeezing) {
             sc > d.peak && (d.peak = sc);
-            const riseNow = Math.min(2 * rise, Math.max(.6 * rise, d.peak - (null == d.baseline ? exit : d.baseline))), frac = now - d.since > DIGIFLEX_LATE_MS ? DIGIFLEX_OFF_FRACTION_LATE : DIGIFLEX_OFF_FRACTION, off = sc <= d.peak - riseNow * frac || sc <= d.baseline + .5 * rise;
+            const riseNow = Math.min(2 * rise, Math.max(.6 * rise, d.peak - (null == d.baseline ? exit : d.baseline))), frac = function(now, d) {
+                const frac = now - d.since > DIGIFLEX_LATE_MS ? DIGIFLEX_OFF_FRACTION_LATE : DIGIFLEX_OFF_FRACTION, g = DIGIFLEX_GRIP[level6GripTier()];
+                return g ? now - d.since > DIGIFLEX_LATE_MS ? g.offLate : g.off : frac;
+            }(now, d), off = sc <= d.peak - riseNow * frac || sc <= d.baseline + .5 * rise;
             if (d.level = clamp01((sc - d.baseline) / rise), off) {
                 d.squeezing = !1;
                 const held = now - d.since;
@@ -19968,7 +20068,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v155-20261208-play-choice-in-view";
+  const LEVEL_APP_BUILD = "v157-20261208-level6-difficulty";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
