@@ -2163,20 +2163,26 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function level6TowardReset() {
         level6Toward.key = null, level6Toward.d0 = -1, level6Toward.best = -1;
     }
+    function level6TowardDist(zone) {
+        return null != zone.r ? Math.max(0, Math.hypot(cursorX - zone.x, cursorY - zone.y) - zone.r) : Math.hypot(Math.max(0, Math.abs(cursorX - zone.x) - zone.w / 2), Math.max(0, Math.abs(cursorY - zone.y) - zone.h / 2));
+    }
     function level6TowardNote(key, zone) {
         if (null == key || !zone) return void level6TowardReset();
         const t = level6Toward;
         if (t.key !== key && (t.key = key, t.d0 = -1, t.best = -1), cursorX < 0 || !handDetected || detectionHeldGrace) return;
-        const d = function(zone) {
-            return null != zone.r ? Math.max(0, Math.hypot(cursorX - zone.x, cursorY - zone.y) - zone.r) : Math.hypot(Math.max(0, Math.abs(cursorX - zone.x) - zone.w / 2), Math.max(0, Math.abs(cursorY - zone.y) - zone.h / 2));
-        }(zone);
+        const d = level6TowardDist(zone);
         t.d0 < 0 ? (t.d0 = d, t.best = d) : d < t.best && (t.best = d);
+    }
+    function level6TowardNeed() {
+        return Math.min(.3 * level6Toward.d0, .06 * Math.min(gameCanvas.width, gameCanvas.height));
     }
     function level6MovedToward(key) {
         const t = level6Toward;
-        if (null == key || t.key !== key || t.d0 < 0) return !1;
-        const need = Math.min(.3 * t.d0, .06 * Math.min(gameCanvas.width, gameCanvas.height));
-        return t.d0 - t.best >= need;
+        return !(null == key || t.key !== key || t.d0 < 0) && t.d0 - t.best >= level6TowardNeed();
+    }
+    function level6CameBackHome(key, zone, slot) {
+        const t = level6Toward;
+        return !(null == key || t.key !== key || t.d0 < 0 || !zone || !slot || cursorX < 0) && Math.hypot(cursorX - slot.x, cursorY - slot.y) <= (slot.r || 0) && level6TowardDist(zone) > t.d0 - level6TowardNeed();
     }
     function level6AnywhereTarget(item, targets) {
         if (!item || !level6ReleaseAnywhere()) return null;
@@ -11068,13 +11074,52 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             farRatio: farRatio,
                             isSeparated: indexRatio > open && middleRatio > open || farRatio > open && nearRatio >= exit,
                             closedNow: bothClearlyClosed || asymmetricLightClose,
+                            calRange: Math.max(.025, (exit - enter) / .14),
                             idleReopenMark: enter - .56 * Math.max(.025, (exit - enter) / .14) + PUBLIC_BARE_IDLE_REOPEN_RANGE * Math.max(.025, (exit - enter) / .14),
                             score: Math.max(0, Math.min(1, 1 - ratio / Math.max(open, .001))),
                             valid: !0
                         };
                     }(lm, isGrasping), midX = (lm[4].x + lm[8].x + lm[12].x) / 3, midY = (lm[4].y + lm[8].y + lm[12].y) / 3, bareReopen = level6AutoPlaceEnabled() && !level6AnyItemHeld() && !0 === pinch.valid;
                     bareReopen && Number.isFinite(pinch.ratio) && pinch.ratio >= pinch.idleReopenMark ? bareUnpinchedSinceMs || (bareUnpinchedSinceMs = nowMs()) : bareUnpinchedSinceMs = 0, 
-                    bareReopen && pinch.isPinching && bareUnpinchedSinceMs > 0 && nowMs() - bareUnpinchedSinceMs >= PUBLIC_BARE_REOPEN_PREP_MS && (pinch.isPinching = !1);
+                    bareReopen && pinch.isPinching && bareUnpinchedSinceMs > 0 && nowMs() - bareUnpinchedSinceMs >= PUBLIC_BARE_REOPEN_PREP_MS && (pinch.isPinching = !1), 
+                    !isLevel6RealToolTask() && function(pinch, now) {
+                        const r = level6HeldRelax;
+                        if (!level6AutoPlaceEnabled() || !LEVEL6_HELD_RELAX_THEMES.includes(state.theme)) return level6HeldRelaxReset(), 
+                        !1;
+                        if (r.open = !1, !pinch || !0 !== pinch.valid || ![ pinch.nearRatio, pinch.farRatio, pinch.ratio, pinch.calRange, pinch.idleReopenMark ].every(Number.isFinite)) return !1;
+                        for (r.hist.push({
+                            near: pinch.nearRatio,
+                            far: pinch.farRatio,
+                            combo: pinch.ratio
+                        }); r.hist.length > LEVEL6_HELD_RELAX_SMOOTH_N; ) r.hist.shift();
+                        const s = function() {
+                            const h = level6HeldRelax.hist;
+                            if (h.length < LEVEL6_HELD_RELAX_SMOOTH_N) return null;
+                            const med = key => {
+                                const v = h.map(x => x[key]).sort((a, b) => a - b);
+                                return v[v.length - 1 >> 1];
+                            };
+                            return {
+                                near: med("near"),
+                                far: med("far"),
+                                combo: med("combo")
+                            };
+                        }(), holder = "flowers" === state.theme ? void 0 !== carrier ? carrier : null : void 0 !== picker ? picker : null, heldId = holder && holder.heldId || null;
+                        if (heldId) {
+                            if (r.key !== heldId && (r.key = heldId, r.base = null, r.holdSince = now, r.latchUntil = 0, 
+                            r.latchFloor = 0), !s) return !1;
+                            r.base ? (r.base.near = Math.min(r.base.near, s.near), r.base.far = Math.min(r.base.far, s.far), 
+                            r.base.combo = Math.min(r.base.combo, s.combo)) : r.base = {
+                                ...s
+                            };
+                            const d = Math.max(pinch.calRange * LEVEL6_HELD_RELAX_RISE, LEVEL6_HELD_RELAX_MIN_DELTA);
+                            return r.open = now - r.holdSince >= LEVEL6_HELD_RELAX_MIN_HOLD_MS && s.combo >= pinch.idleReopenMark && s.combo >= r.base.combo + d && s.near >= r.base.near + d * LEVEL6_HELD_RELAX_DIGIT_SHARE && s.far >= r.base.far + d * LEVEL6_HELD_RELAX_DIGIT_SHARE, 
+                            r.open && (r.latchUntil = now + LEVEL6_HELD_RELAX_LATCH_MS, r.latchFloor = Math.max(pinch.idleReopenMark, r.base.combo + d) - d / 2), 
+                            r.open;
+                        }
+                        return r.key = null, r.base = null, r.holdSince = 0, !!(r.latchUntil && now <= r.latchUntil && s && s.combo >= r.latchFloor) || (r.latchUntil = 0, 
+                        r.latchFloor = 0, !1);
+                    }(pinch, nowMs()) && pinch.isPinching && (pinch.isPinching = !1);
                     const pinchHeld = stabiliseDetectedGesture(pinch.isPinching, "pinch");
                     pinchHeld ? pegUnpinchedSinceMs = 0 : pegUnpinchedSinceMs || (pegUnpinchedSinceMs = nowMs());
                     const pegUnpinchedSustained = !pinchHeld && isLevel6RealToolTask() && null != heldItem && pegUnpinchedSinceMs > 0 && nowMs() - pegUnpinchedSinceMs >= PUBLIC_PEG_UNPINCHED_PREP_MS;
@@ -11264,6 +11309,20 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function level6AnyItemHeld() {
         return !!(heldItem || void 0 !== carrier && carrier && carrier.heldId || void 0 !== picker && picker && picker.heldId);
     }
+    const LEVEL6_HELD_RELAX_THEMES = [ "cards", "mahjong", "flowers" ], LEVEL6_HELD_RELAX_RISE = .25, LEVEL6_HELD_RELAX_MIN_DELTA = .05, LEVEL6_HELD_RELAX_DIGIT_SHARE = .5, LEVEL6_HELD_RELAX_SMOOTH_N = 5, LEVEL6_HELD_RELAX_MIN_HOLD_MS = 300, LEVEL6_HELD_RELAX_LATCH_MS = 1e3, level6HeldRelax = {
+        hist: [],
+        key: null,
+        base: null,
+        holdSince: 0,
+        open: !1,
+        latchUntil: 0,
+        latchFloor: 0
+    };
+    function level6HeldRelaxReset() {
+        const r = level6HeldRelax;
+        r.hist.length = 0, r.key = null, r.base = null, r.holdSince = 0, r.open = !1, r.latchUntil = 0, 
+        r.latchFloor = 0;
+    }
     const LEVEL6_ARRIVE_ARM_MS = 100, LEVEL6_QUICK_READY_THEMES = [ "cards", "mahjong" ];
     function level6QuickReadyEnabled() {
         return !level6Strict() && (level6AutoPlaceEnabled() && LEVEL6_QUICK_READY_THEMES.includes(state.theme) || isLaundryPegStoryGame() && isGraspStyleMode());
@@ -11364,9 +11423,9 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
     function resetToolPinchAdapt() {
         toolPinchAdapt.near.length = 0, toolPinchAdapt.far.length = 0, toolPinchAdapt.combo.length = 0, 
         toolPinchAdapt.counter = 0, toolPinchAdapt.thresholds = null, pegUnpinchedSinceMs = 0, 
-        bareUnpinchedSinceMs = 0, pegRelative.hist.length = 0, pegRelativeHoldReset(), chopstickFlexAdapt.index.length = 0, 
-        chopstickFlexAdapt.middle.length = 0, chopstickFlexAdapt.counter = 0, chopstickFlexAdapt.thresholds = null, 
-        lastToolPinchLive = null;
+        bareUnpinchedSinceMs = 0, pegRelative.hist.length = 0, pegRelativeHoldReset(), level6HeldRelaxReset(), 
+        chopstickFlexAdapt.index.length = 0, chopstickFlexAdapt.middle.length = 0, chopstickFlexAdapt.counter = 0, 
+        chopstickFlexAdapt.thresholds = null, lastToolPinchLive = null;
     }
     function chopstickFlexAdaptRange(vals) {
         if (vals.length < CHOPSTICK_FLEX_ADAPT_MIN_SAMPLES) return null;
@@ -14762,7 +14821,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             })), heldWas = picker.heldId;
                             level6TowardNote(level6ReleaseAnywhere() ? heldWas : null, affectedSelectionZone());
                             let hit = picker.poll(items, affectedSelectionZone());
-                            "__invalid__" === hit && level6ReleaseAnywhere() && level6MovedToward(heldWas) && (hit = heldWas), 
+                            "__invalid__" === hit && level6ReleaseAnywhere() && level6MovedToward(heldWas) && !level6CameBackHome(heldWas, affectedSelectionZone(), items.find(it => it.id === heldWas)) && (hit = heldWas), 
                             "__invalid__" === hit ? (mj.msg = "請將牌移到" + affectedDirectionLabel() + "的放牌區再放手。", 
                             mjPanel()) : hit && function(groupId) {
                                 const g = mj.groups.find(x => x.id === groupId);
@@ -14771,7 +14830,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                 if (g.gone = !0, mj.taken.push(g.id), g.excl && mj.groups.forEach(o => {
                                     o !== g && o.excl === g.excl && (o.gone = !0);
                                 }), mj.hand = mj.hand.concat(g.tiles), playCorrectSound(), mj.hand.length < 14) return mj.msg = "好，仲需要 " + mjNeed() + " 隻。", 
-                                void mjPanel();
+                                mjKeepWinnable(), void mjPanel();
                                 const res = mjEvaluate(mj.hand);
                                 if (!res) return mj.msg = "呢個組合未能和牌，已自動退回，換另一組試。", triggerFeedback(!1), void mjUndo();
                                 !function(res) {
@@ -15023,7 +15082,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                             var vase;
                             level6TowardNote(level6ReleaseAnywhere() ? carriedWas : null, zones[0]);
                             const ev = carrier.poll(items, zones);
-                            if (ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas) && (ev.zone = zones[0]), 
+                            if (ev.drop && !ev.zone && level6ReleaseAnywhere() && level6MovedToward(carriedWas) && !level6CameBackHome(carriedWas, zones[0], flowers.palette.find(p => p.id === carriedWas)) && (ev.zone = zones[0]), 
                             ev.grab) {
                                 isLevel6() && grabCount++;
                                 const placedIdx = flowers.placed.findIndex(x => x.id === ev.grab), p = placedIdx >= 0 ? flowers.placed[placedIdx] : flowers.palette.find(x => x.id === ev.grab);
@@ -15790,13 +15849,15 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                                 ctx.fill(), ctx.shadowBlur = 0, ctx.lineWidth = held ? 10 : hover !== g.id || gone ? 4 : 8, 
                                 ctx.strokeStyle = held ? "#FFD166" : hover !== g.id || gone ? "#1A6B5A" : "#E07B39", 
                                 rrPath(ctx, gx - g.w / 2, gy - g.h / 2, g.w, g.h, 16), ctx.stroke();
-                                const n = g.ref.tiles.length, tw = Math.min(L.tileW, (g.w - 22) / n - 3);
+                                const n = g.ref.tiles.length;
+                                let tw = Math.min(L.tileW, (g.w - 22) / n - 3);
+                                L.fitGroups && (tw = Math.min(tw, (g.h - 16) * MJ_ATLAS.cw / MJ_ATLAS.ch));
                                 let tx = gx - n * (tw + 3) / 2 + tw / 2;
                                 g.ref.tiles.forEach(t => {
                                     drawTile(ctx, t, tx, gy - 6, tw), tx += tw + 3;
                                 }), isPatientVisualCueMode() || (ctx.fillStyle = "#1a1a1a", ctx.font = 'bold 17px "PingFang TC","Noto Sans TC",sans-serif', 
                                 ctx.textAlign = "center", ctx.textBaseline = "top", ctx.fillText(g.ref.tiles.map(mjLabel).join("·"), gx, gy + g.h / 2 - 22)), 
-                                gone && (ctx.fillStyle = "rgba(0,0,0,0.55)", ctx.font = 'bold 16px "PingFang TC",sans-serif', 
+                                gone && !g.ref.out && (ctx.fillStyle = "rgba(0,0,0,0.55)", ctx.font = 'bold 16px "PingFang TC",sans-serif', 
                                 ctx.textBaseline = "middle", ctx.fillText("已用", gx, gy)), ctx.restore();
                             }), L.narrow || isPatientVisualCueMode() || (ctx.save(), ctx.fillStyle = "rgba(255,255,255,0.92)", 
                             rrPath(ctx, cw - 274, .315 * ch, 262, 34, 12), ctx.fill(), ctx.fillStyle = "#12564a", 
@@ -16552,7 +16613,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
                         el.textContent = function(p) {
                             return window.YCHLanguage && window.YCHLanguage.isEnglish() ? `Speed v148  ${Math.round(p.fps)} frames/s\nTracking ${Math.round(p.trackMs)} ms  Camera ${p.video[0]}×${p.video[1]}` : `速度 v148  每秒 ${Math.round(p.fps)} 幀\n追蹤 ${Math.round(p.trackMs)} 毫秒  鏡頭 ${p.video[0]}×${p.video[1]}`;
                         }(p), void (el.style.display = state.running ? "block" : "none");
-                        el.textContent = `perf v167  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
+                        el.textContent = `perf v168  ${p.fps} fps  幀 ${p.frameMs} ms\n追蹤 ${p.trackMs} ms  繪圖 ${p.renderMs} ms  長幀 ${p.longFrames}\n鏡頭 ${p.video[0]}×${p.video[1]}  畫布 ${p.canvas[0]}×${p.canvas[1]}  dpr ${p.dpr}  手模型 ${p.handDelegate || "-"}  姿勢模型 ${poseDelegateUsed || "-"}\n偵測框 ${detectBoxRegion(gameVideo, 0) ? Math.round(100 * detectBox.x0) + "–" + Math.round(100 * detectBox.x1) + "%" : "全闊"}  主角鎖定 ${subjectLock ? subjectLock.state.lastReason : "-"}  路人拒絕 ${subjectLock ? subjectLock.state.rejected : 0}\n手 ${p.hand.hands} 隻  標籤 ${p.hand.label || "-"} ${p.hand.score}  接納 ${p.hand.path || "-"}  嚴格 ${p.hand.strict} 連續 ${p.hand.continuity} 單手 ${p.hand.lone} 拒絕 ${p.hand.rejected}\n左右手檢查 ${"off" === p.hand.check ? "關" : "開"}  鎖定手形 ${p.hand.lockSize || "-"}  大小拒絕 ${p.hand.sizeRejected}  遠處拒絕 ${p.hand.farRejected}` + (p.tool ? `\n衣夾 近指 ${p.tool.near} 放手≥${p.tool.nearExit} 張開≥${p.tool.nearOpen}  遠指 ${p.tool.far} 放手≥${p.tool.farExit} 張開≥${p.tool.farOpen}  門檻 ${p.tool.source}\n衣夾 合併 ${p.tool.combo} 拎起≤${p.tool.enter} 放手閘≥${p.tool.gate}\n衣夾 相對 基線 近${p.tool.relBaseNear} 遠${p.tool.relBaseFar} 合併${p.tool.relBaseCombo} 相對放手 ${p.tool.relOpen}` : ""), 
                         el.style.display = state.running ? "block" : "none";
                     }(perfT2);
                 } catch (e) {
@@ -19558,17 +19619,52 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             tiles: g.tiles.slice(),
             excl: g.excl || null,
             gone: !1,
-            wrong: !1
+            wrong: !1,
+            src: i,
+            out: !1
         }));
         if (isPatientVisualCueMode()) gs.splice(3); else for (let i = gs.length - 1; i > 0; i--) {
             const j = Math.floor(mjRand() * (i + 1)), t = gs[i];
             gs[i] = gs[j], gs[j] = t;
         }
-        mj.groups = gs, mj.msg = "", mj.hint = def.hint, picker.reset(), mjPanel(), stepSay(plainSay("新一局。揀一組牌，擺去放牌區。", (mj.hand.length, 
-        mj.hand.length)));
+        mj.groups = gs, mj.msg = "", mj.hint = def.hint, picker.reset(), mjKeepWinnable(), 
+        mjPanel(), stepSay(plainSay("新一局。揀一組牌，擺去放牌區。", (mj.hand.length, mj.hand.length)));
     }
     function mjNeed() {
         return 14 - mj.hand.length;
+    }
+    function mjCanFinish(hand, avail) {
+        const need = 14 - hand.length;
+        return 0 === need ? !!mjEvaluate(hand) : !(need < 0) && avail.some(g => g.tiles.length <= need && mjCanFinish(hand.concat(g.tiles), avail.filter(o => o !== g && !(g.excl && o.excl === g.excl))));
+    }
+    function mjGroupUsable(g, others) {
+        return g.tiles.length <= mjNeed() && mjCanFinish(mj.hand.concat(g.tiles), others.filter(o => o !== g && !(g.excl && o.excl === g.excl)));
+    }
+    function mjKeepWinnable() {
+        if (!isPatientVisualCueMode() || !mj.def || mj.hand.length >= 14) return;
+        const takenExcl = mj.groups.filter(g => g.excl && mj.taken.indexOf(g.id) >= 0).map(g => g.excl), spares = mj.def.groups.map((d, i) => ({
+            tiles: d.tiles.slice(),
+            excl: d.excl || null,
+            src: i
+        })).filter(d => !(mj.groups.some(g => g.src === d.src) || d.excl && takenExcl.indexOf(d.excl) >= 0)), open = mj.groups.filter(g => !g.gone), pool = open.concat(spares);
+        if (open.filter(g => !mjGroupUsable(g, pool)).forEach(g => {
+            g.gone = !0, g.out = !0;
+        }), mj.groups.some(g => !g.gone)) return;
+        const spare = spares.find(d => mjGroupUsable(d, spares));
+        if (spare) {
+            const slot = mj.groups.find(g => g.out) || mj.groups.find(g => g.gone && mj.taken.indexOf(g.id) < 0);
+            return void (slot ? (slot.tiles = spare.tiles, slot.excl = spare.excl, slot.src = spare.src, 
+            slot.gone = !1, slot.out = !1) : mj.groups.push({
+                id: "g" + mj.groups.length,
+                tiles: spare.tiles,
+                excl: spare.excl,
+                gone: !1,
+                wrong: !1,
+                src: spare.src,
+                out: !1
+            }));
+        }
+        mj.taken.length && (mj.roundNo--, mjStartRound());
     }
     function mjPanel() {
         updatePatientGameInstruction();
@@ -19594,17 +19690,28 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
         const last = mj.taken.pop(), g = mj.groups.find(x => x.id === last);
         g && (g.gone = !1, g.excl && mj.groups.forEach(o => {
             o.excl === g.excl && (o.gone = !1);
+        }), mj.groups.forEach(o => {
+            o.out && (o.out = !1, o.gone = !1);
         }), g.tiles.forEach(t => {
             const i = mj.hand.lastIndexOf(t);
             i >= 0 && mj.hand.splice(i, 1);
-        })), mj.msg = "已退回。可以再揀。", mjPanel();
+        })), mj.msg = "已退回。可以再揀。", mjKeepWinnable(), mjPanel();
     }
+    const MJ_GROUP_GAP = 14, MJ_FIT_GROUP_MIN_H = 64, MJ_FIT_TILE_MIN = 44;
     function mjLayout() {
         const cw = gameCanvas.width, ch = gameCanvas.height, narrow = cw < 700, handRows = narrow ? 3 : 2, perRow = narrow ? 5 : 7, patientLarge = isPatientVisualCueMode(), level5VerticalFlow = isPublicLevel5VerticalFlow(), tileMin = patientLarge ? narrow ? 72 : 82 : narrow ? 56 : 64, tileMax = patientLarge ? narrow ? 92 : 112 : narrow ? 68 : 82;
         let tileW = Math.max(tileMin, Math.min(tileMax, (cw - 32) / perRow - 4));
         level5VerticalFlow && (tileW = Math.min(tileW, Math.max(40, ch * (narrow ? .075 : .12))));
-        const th = tileW * MJ_ATLAS.ch / MJ_ATLAS.cw, handTop = ch * (isLevel4Tabletop() ? .48 : level5VerticalFlow ? .4 : patientLarge ? narrow ? .28 : .25 : narrow ? .42 : .4), groups = mj.groups.map((g, i) => {
-            const n = mj.groups.length, cols = level5VerticalFlow ? Math.min(narrow ? 2 : 4, n) : narrow ? Math.min(2, n) : Math.min(3, n), rows = Math.ceil(n / cols), row = Math.floor(i / cols), col = i % cols, rowCount = Math.min(cols, n - row * cols), availableW = level5VerticalFlow ? .92 * cw : patientLarge ? .68 * cw : cw, gw = patientLarge ? narrow ? Math.min(210, (availableW - 24) / cols - 12) : Math.min(216, (availableW - 40) / cols - 14) : narrow ? Math.min(184, (cw - 30) / cols - 8) : Math.min(220, .19 * cw), gx = (isLevel4Tabletop() || level5VerticalFlow ? cw / 2 : patientLarge ? cw * (affectedSideSign() > 0 ? .37 : .63) : cw / 2 - affectedSideSign() * cw * .08) + (col - (rowCount - 1) / 2) * (patientLarge ? gw + 22 : Math.min(gw + 16, .195 * cw)), gh = level5VerticalFlow ? Math.min(104, .125 * ch) : patientLarge ? Math.min(190, .22 * ch) : narrow ? Math.min(.12 * ch, 1.35 * th) : Math.min(150, .18 * ch), desiredBaseY = isLevel4Tabletop() ? .77 * ch : level5VerticalFlow ? .78 * ch : patientLarge ? narrow ? .61 * ch : .67 * ch : narrow ? .68 * ch : .77 * ch, maxBaseY = ch - 12 - gh / 2 - (rows - 1) * (gh + 16), minBaseY = level5VerticalFlow ? handTop + (handRows - 1) * (th + 8) + th / 2 + 12 + gh / 2 : -1 / 0, gy = Math.max(minBaseY, Math.min(desiredBaseY, maxBaseY)) + row * (gh + 16);
+        const handTop = ch * (isLevel4Tabletop() ? .48 : level5VerticalFlow ? .4 : patientLarge ? narrow ? .28 : .25 : narrow ? .42 : .4), fitGroups = patientLarge && !level5VerticalFlow && !isLevel4Tabletop(), fitRows = Math.ceil(mj.groups.length / Math.max(1, narrow ? Math.min(2, mj.groups.length) : Math.min(3, mj.groups.length))), fitRoom = w => {
+            const h = w * MJ_ATLAS.ch / MJ_ATLAS.cw;
+            return ch - 12 - (handTop + (handRows - 1) * (h + 8) + h / 2 + MJ_GROUP_GAP) - 16 * (fitRows - 1);
+        };
+        if (fitGroups) for (;tileW > MJ_FIT_TILE_MIN && fitRoom(tileW) < fitRows * MJ_FIT_GROUP_MIN_H; ) tileW -= 2;
+        const th = tileW * MJ_ATLAS.ch / MJ_ATLAS.cw, groups = mj.groups.map((g, i) => {
+            const n = mj.groups.length, cols = level5VerticalFlow ? Math.min(narrow ? 2 : 4, n) : narrow ? Math.min(2, n) : Math.min(3, n), rows = Math.ceil(n / cols), row = Math.floor(i / cols), col = i % cols, rowCount = Math.min(cols, n - row * cols), availableW = level5VerticalFlow ? .92 * cw : patientLarge ? .68 * cw : cw, gw = patientLarge ? narrow ? Math.min(210, (availableW - 24) / cols - 12) : Math.min(216, (availableW - 40) / cols - 14) : narrow ? Math.min(184, (cw - 30) / cols - 8) : Math.min(220, .19 * cw), gx = (isLevel4Tabletop() || level5VerticalFlow ? cw / 2 : patientLarge ? cw * (affectedSideSign() > 0 ? .37 : .63) : cw / 2 - affectedSideSign() * cw * .08) + (col - (rowCount - 1) / 2) * (patientLarge ? gw + 22 : Math.min(gw + 16, .195 * cw));
+            let gh = level5VerticalFlow ? Math.min(104, .125 * ch) : patientLarge ? Math.min(190, .22 * ch) : narrow ? Math.min(.12 * ch, 1.35 * th) : Math.min(150, .18 * ch);
+            fitGroups && (gh = Math.max(MJ_FIT_GROUP_MIN_H, Math.min(gh, fitRoom(tileW) / rows)));
+            const desiredBaseY = isLevel4Tabletop() ? .77 * ch : level5VerticalFlow ? .78 * ch : patientLarge ? narrow ? .61 * ch : .67 * ch : narrow ? .68 * ch : .77 * ch, maxBaseY = ch - 12 - gh / 2 - (rows - 1) * (gh + 16), handBottom = handTop + (handRows - 1) * (th + 8) + th / 2, minBaseY = level5VerticalFlow ? handBottom + 12 + gh / 2 : fitGroups ? handBottom + MJ_GROUP_GAP + gh / 2 : -1 / 0, gy = Math.max(minBaseY, Math.min(desiredBaseY, maxBaseY)) + row * (gh + 16);
             return {
                 id: g.id,
                 x: gx,
@@ -19623,7 +19730,8 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
             handTop: handTop,
             handRows: handRows,
             groups: groups,
-            narrow: narrow
+            narrow: narrow,
+            fitGroups: fitGroups
         };
     }
     const CARD_TIERS = [ {
@@ -20382,7 +20490,7 @@ html[lang^="en"] .game-stage.patient-simple-hud .action-main{
 <script src="level4-three-games-module.js"></script>
 <script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-  const LEVEL_APP_BUILD = "v167-20261209-level6-gep-voice";
+  const LEVEL_APP_BUILD = "v168-20261210-level6-relax-release";
   const levelAppHadController = Boolean(navigator.serviceWorker.controller);
   let levelAppReloading = false;
 
